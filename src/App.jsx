@@ -998,29 +998,34 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSwitchingProfile(true)}
-              title={
-                onlineUsers.includes(activeUser === 'eusebia' ? 'claudio' : 'eusebia')
-                  ? `${activeUser === 'eusebia' ? USER_A : USER_B} online adesso · Cambia profilo`
-                  : `${activeUser === 'eusebia' ? USER_A : USER_B} offline · Cambia profilo`
-              }
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition hover:brightness-110 ${
-                activeUser === 'eusebia'
-                  ? 'border-amber-400/40 bg-amber-400/15 text-amber-200'
-                  : 'border-sky-400/40 bg-sky-500/15 text-sky-200'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  onlineUsers.includes(activeUser === 'eusebia' ? 'claudio' : 'eusebia')
-                    ? 'animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]'
-                    : 'bg-zinc-500'
-                }`}
-              />
-              {activeName}
-            </button>
+            {(() => {
+              const otherName = activeUser === 'eusebia' ? USER_A : USER_B;
+              const otherOnline = onlineUsers.includes(
+                activeUser === 'eusebia' ? 'claudio' : 'eusebia'
+              );
+              return (
+                <span
+                  title={otherOnline ? `${otherName} online adesso` : `${otherName} offline`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    otherOnline
+                      ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                      : 'border-white/[0.08] bg-white/[0.04] text-zinc-400'
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      otherOnline
+                        ? 'animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]'
+                        : 'bg-zinc-500'
+                    }`}
+                  />
+                  <span>
+                    {otherName}
+                    {otherOnline ? ' online' : ''}
+                  </span>
+                </span>
+              );
+            })()}
             <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 sm:inline-flex">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
