@@ -23,6 +23,7 @@ import {
 } from './lib/store.js';
 import {
   discoverByMood,
+  getDetails,
   getRecommendations,
   searchMulti,
   setApiKey,
@@ -60,6 +61,7 @@ export default function App() {
 
   const toastTimer = useRef(null);
   const unsubRef = useRef(() => {});
+  const hydratedRef = useRef(new Set());
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -191,6 +193,39 @@ export default function App() {
   useEffect(() => {
     refreshRecs();
   }, []);
+
+  // Auto-idrata locandine mancanti sui titoli iniziali/salvati appena TMDB live è attivo
+  useEffect(() => {
+    if (dataSource === 'local') return;
+    const missing = items.filter((it) => {
+      const k = itemKey(it.media_type, it.tmdb_id);
+      return !it.poster_path && !hydratedRef.current.has(k);
+    });
+    if (missing.length === 0) return;
+
+    missing.forEach((it) => hydratedRef.current.add(itemKey(it.media_type, it.tmdb_id)));
+
+    let cancelled = false;
+    (async () => {
+      for (const it of missing.slice(0, 12)) {
+        try {
+          const full = await getDetails(it.media_type, it.tmdb_id);
+          if (!cancelled && full?.poster_path) {
+            upsert(it, {
+              poster_path: full.poster_path,
+              year: full.year || it.year,
+            });
+          }
+        } catch {
+          // ignora singolo fallimento
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dataSource, items, upsert]);
 
   useEffect(() => {
     let cancelled = false;
