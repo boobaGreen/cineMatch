@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { MOODS, USER_A, USER_B } from './data/seed.js';
 import {
@@ -68,6 +69,12 @@ export default function App() {
   const [exploreMood, setExploreMood] = useState('trending');
   const [exploreQuery, setExploreQuery] = useState('');
   const [exploreResults, setExploreResults] = useState([]);
+  const [explorePage, setExplorePage] = useState(1);
+  const [exploreTotalPages, setExploreTotalPages] = useState(1);
+  const [exploreDecade, setExploreDecade] = useState('all');
+  const [exploreSortBy, setExploreSortBy] = useState('popularity.desc');
+  const [showFilters, setShowFilters] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [matchedPerson, setMatchedPerson] = useState(null);
   const [exploreLoading, setExploreLoading] = useState(false);
   const [exploreFilter, setExploreFilter] = useState('all'); // 'all' | 'hideBoth' | 'unseenByMe'
@@ -92,6 +99,7 @@ export default function App() {
   const unsubRef = useRef(() => {});
   const hydratedRef = useRef(new Set());
   const recsRailRef = useRef(null);
+  const moodRailRef = useRef(null);
   const searchInputRef = useRef(null);
 
   const openQuickSearch = () => {
@@ -304,12 +312,18 @@ export default function App() {
     let cancelled = false;
     const timer = setTimeout(async () => {
       setExploreLoading(true);
+      setExplorePage(1);
       try {
         const res = exploreQuery.trim()
-          ? await searchMulti(exploreQuery)
-          : await discoverByMood(exploreMood);
+          ? await searchMulti(exploreQuery, 1)
+          : await discoverByMood(exploreMood, {
+              page: 1,
+              decade: exploreDecade,
+              sortBy: exploreSortBy,
+            });
         if (!cancelled) {
           setExploreResults(res.items);
+          setExploreTotalPages(res.totalPages || 1);
           setMatchedPerson(res.matchedPerson || null);
           setDataSource(res.source);
         }
@@ -317,6 +331,7 @@ export default function App() {
         console.error(err);
         if (!cancelled) {
           setExploreResults([]);
+          setExploreTotalPages(1);
           showToast('Errore TMDB: verifica la chiave nelle impostazioni.');
         }
       } finally {
@@ -328,7 +343,37 @@ export default function App() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [exploreQuery, exploreMood, showToast]);
+  }, [exploreQuery, exploreMood, exploreDecade, exploreSortBy, showToast]);
+
+  const handleLoadMore = async () => {
+    if (loadingMore || explorePage >= exploreTotalPages) return;
+    const nextPage = explorePage + 1;
+    setLoadingMore(true);
+    try {
+      const res = exploreQuery.trim()
+        ? await searchMulti(exploreQuery, nextPage)
+        : await discoverByMood(exploreMood, {
+            page: nextPage,
+            decade: exploreDecade,
+            sortBy: exploreSortBy,
+          });
+      setExploreResults((prev) => {
+        const seen = new Set(prev.map((i) => `${i.media_type}_${i.tmdb_id}`));
+        const added = res.items.filter((i) => !seen.has(`${i.media_type}_${i.tmdb_id}`));
+        return [...prev, ...added];
+      });
+      setExplorePage(nextPage);
+      setExploreTotalPages(res.totalPages || nextPage);
+    } catch (err) {
+      console.error(err);
+      showToast('Impossibile caricare altri titoli.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const activeAdvancedFiltersCount =
+    (exploreDecade !== 'all' ? 1 : 0) + (exploreSortBy !== 'popularity.desc' ? 1 : 0);
 
   const filteredExplore = useMemo(() => {
     if (exploreFilter === 'all') return exploreResults;
@@ -937,28 +982,113 @@ export default function App() {
               </div>
             </div>
 
-            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-              {MOODS.map((m) => {
-                const active = !exploreQuery && exploreMood === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      setExploreQuery('');
-                      setExploreMood(m.id);
-                    }}
-                    className={`cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
-                        : 'border-white/10 bg-[#141722] text-zinc-400 hover:border-white/20 hover:text-zinc-100'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-1.5">
+              <div
+                ref={moodRailRef}
+                onWheel={(e) => {
+                  const el = moodRailRef.current;
+                  if (!el || el.scrollWidth <= el.clientWidth) return;
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    el.scrollLeft += e.deltaY;
+                  }
+                }}
+                className="no-scrollbar flex flex-1 gap-2 overflow-x-auto pb-1"
+              >
+                {MOODS.map((m) => {
+                  const active = !exploreQuery && exploreMood === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setExploreQuery('');
+                        setExploreMood(m.id);
+                      }}
+                      className={`cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
+                          : 'border-white/10 bg-[#141722] text-zinc-400 hover:border-white/20 hover:text-zinc-100'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFilters((s) => !s)}
+                className={`mb-1 inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  showFilters || activeAdvancedFiltersCount > 0
+                    ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
+                    : 'border-white/10 bg-[#141722] text-zinc-300 hover:border-white/20'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filtri</span>
+                {activeAdvancedFiltersCount > 0 && (
+                  <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-zinc-950">
+                    {activeAdvancedFiltersCount}
+                  </span>
+                )}
+              </button>
             </div>
+
+            {showFilters && !exploreQuery.trim() && (
+              <div className="animate-fade-in-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#141722] p-3.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                    Decennio
+                  </span>
+                  {[
+                    { id: 'all', label: 'Tutti' },
+                    { id: '2020s', label: 'Anni ’20' },
+                    { id: '2010s', label: '2010s' },
+                    { id: '2000s', label: '2000s' },
+                    { id: '1990s', label: 'Anni ’90' },
+                    { id: 'classici', label: 'Classici' },
+                  ].map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setExploreDecade(d.id)}
+                      className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        exploreDecade === d.id
+                          ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
+                          : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:text-zinc-100'
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <select
+                    value={exploreSortBy}
+                    onChange={(e) => setExploreSortBy(e.target.value)}
+                    aria-label="Ordina risultati"
+                    className="cursor-pointer rounded-xl border border-white/10 bg-[#0e1017] px-3 py-1.5 text-xs font-semibold text-zinc-200 outline-none focus:border-amber-400/50"
+                  >
+                    <option value="popularity.desc">Ordina: Popolarità</option>
+                    <option value="vote_average.desc">Ordina: Voto più alto</option>
+                    <option value="primary_release_date.desc">Ordina: Più recenti</option>
+                  </select>
+                  {activeAdvancedFiltersCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExploreDecade('all');
+                        setExploreSortBy('popularity.desc');
+                      }}
+                      className="cursor-pointer text-[11px] font-semibold text-amber-400 hover:underline"
+                    >
+                      Azzera
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
               <span>
@@ -982,19 +1112,34 @@ export default function App() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {filteredExplore.map((item) => (
-                  <MediaCard
-                    key={`${item.media_type}_${item.tmdb_id}`}
-                    item={item}
-                    saved={getSaved(item.media_type, item.tmdb_id)}
-                    onOpen={setDetailItem}
-                    onToggleClaudio={toggleClaudio}
-                    onToggleEusebia={toggleEusebia}
-                    onToggleWatchlist={toggleWatchlist}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                  {filteredExplore.map((item) => (
+                    <MediaCard
+                      key={`${item.media_type}_${item.tmdb_id}`}
+                      item={item}
+                      saved={getSaved(item.media_type, item.tmdb_id)}
+                      activeUser={activeUser}
+                      onOpen={setDetailItem}
+                      onToggleClaudio={toggleClaudio}
+                      onToggleEusebia={toggleEusebia}
+                      onToggleWatchlist={toggleWatchlist}
+                    />
+                  ))}
+                </div>
+                {explorePage < exploreTotalPages && !exploreLoading && (
+                  <div className="flex justify-center pt-4">
+                    <button
+                      type="button"
+                      disabled={loadingMore}
+                      onClick={handleLoadMore}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-white/15 bg-[#141722] px-6 py-2.5 text-sm font-semibold text-zinc-100 transition hover:border-amber-400/40 hover:bg-[#1e2230] disabled:opacity-50"
+                    >
+                      {loadingMore ? 'Caricamento…' : 'Carica altri titoli'}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

@@ -3,12 +3,21 @@ export const USER_B = 'Eusebia';
 
 export const MOODS = [
   { id: 'trending', label: '🔥 Tendenze' },
+  { id: 'capolavori', label: '🏆 Capolavori' },
   { id: 'leggero', label: '☀️ Leggero' },
+  { id: 'romantico', label: '❤️ Romantico' },
   { id: 'thriller', label: '🕵️ Thriller' },
-  { id: 'francese', label: '🇫🇷 Francese' },
+  { id: 'mistero', label: '🔍 Mistero' },
   { id: 'drammatico', label: '🎭 Drammatico' },
   { id: 'corto', label: '⏱️ Sotto 1h40m' },
+  { id: 'italiano', label: '🇮🇹 Italiano' },
+  { id: 'francese', label: '🇫🇷 Francese' },
+  { id: 'asiatico', label: '🌏 Asiatico' },
   { id: 'scifi', label: '🚀 Sci-Fi' },
+  { id: 'animazione', label: '✨ Animazione' },
+  { id: 'documentario', label: '📽️ Documentari' },
+  { id: 'horror', label: '👻 Horror' },
+  { id: 'storico', label: '🏛️ Storico' },
   { id: 'serie', label: '📺 Serie TV' },
 ];
 

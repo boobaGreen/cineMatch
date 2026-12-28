@@ -94,12 +94,13 @@ async function tmdbFetch(path, params = {}) {
   return null; // segnala uso catalogo locale
 }
 
-export async function getTrending() {
-  const res = await tmdbFetch('/trending/all/week');
+export async function getTrending(page = 1) {
+  const res = await tmdbFetch('/trending/all/week', { page });
   if (!res) {
     return {
-      items: [...SEED_CATALOG].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0)),
+      items: page === 1 ? [...SEED_CATALOG].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0)) : [],
       source: 'local',
+      totalPages: 1,
     };
   }
   return {
@@ -107,26 +108,31 @@ export async function getTrending() {
       .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
       .map((r) => normalize(r)),
     source: res.mode,
+    totalPages: res.data.total_pages || 1,
   };
 }
 
-export async function searchMulti(query) {
+export async function searchMulti(query, page = 1) {
   const q = (query || '').trim();
-  if (!q) return getTrending();
+  if (!q) return getTrending(page);
 
-  const res = await tmdbFetch('/search/multi', { query: q, include_adult: 'false', page: 1 });
+  const res = await tmdbFetch('/search/multi', { query: q, include_adult: 'false', page });
   if (!res) {
     const lower = q.toLowerCase();
     return {
-      items: SEED_CATALOG.filter(
-        (item) =>
-          item.title.toLowerCase().includes(lower) ||
-          (item.overview || '').toLowerCase().includes(lower) ||
-          (item.genres || []).some((g) => g.toLowerCase().includes(lower)) ||
-          (item.year || '').includes(lower)
-      ),
+      items:
+        page === 1
+          ? SEED_CATALOG.filter(
+              (item) =>
+                item.title.toLowerCase().includes(lower) ||
+                (item.overview || '').toLowerCase().includes(lower) ||
+                (item.genres || []).some((g) => g.toLowerCase().includes(lower)) ||
+                (item.year || '').includes(lower)
+            )
+          : [],
       source: 'local',
       matchedPerson: null,
+      totalPages: 1,
     };
   }
 
@@ -141,9 +147,9 @@ export async function searchMulti(query) {
       itemsMap.set(`${item.media_type}_${item.tmdb_id}`, item);
     });
 
-  // 2) Se la ricerca combacia con un regista/attore, usa known_for_department per la filmografia più pertinente
+  // 2) Se la ricerca combacia con un regista/attore (solo pagina 1), usa known_for_department
   let matchedPerson = null;
-  const topPerson = rawResults.find((r) => r.media_type === 'person' && r.id);
+  const topPerson = page === 1 ? rawResults.find((r) => r.media_type === 'person' && r.id) : null;
   if (topPerson) {
     try {
       const creditsRes = await tmdbFetch(`/person/${topPerson.id}/combined_credits`);
@@ -180,38 +186,85 @@ export async function searchMulti(query) {
     items: Array.from(itemsMap.values()),
     source: res.mode,
     matchedPerson,
+    totalPages: res.data.total_pages || 1,
   };
 }
 
-export async function discoverByMood(mood) {
-  if (mood === 'trending') return getTrending();
+export async function discoverByMood(mood, opts = {}) {
+  const { page = 1, decade = 'all', sortBy = 'popularity.desc' } = opts;
+  const hasCustomFilter = decade !== 'all' || sortBy !== 'popularity.desc';
+
+  if (mood === 'trending' && !hasCustomFilter) return getTrending(page);
+
+  const decadeRanges = {
+    '2020s': { gte: '2020-01-01', lte: '2029-12-31' },
+    '2010s': { gte: '2010-01-01', lte: '2019-12-31' },
+    '2000s': { gte: '2000-01-01', lte: '2009-12-31' },
+    '1990s': { gte: '1990-01-01', lte: '1999-12-31' },
+    classici: { gte: '1920-01-01', lte: '1989-12-31' },
+  };
 
   const configs = {
-    leggero: { path: '/discover/movie', params: { with_genres: '35', sort_by: 'popularity.desc', 'vote_count.gte': 150 } },
-    thriller: { path: '/discover/movie', params: { with_genres: '53', sort_by: 'popularity.desc', 'vote_count.gte': 200 } },
-    francese: { path: '/discover/movie', params: { with_original_language: 'fr', sort_by: 'vote_average.desc', 'vote_count.gte': 150 } },
-    drammatico: { path: '/discover/movie', params: { with_genres: '18', sort_by: 'vote_average.desc', 'vote_count.gte': 400 } },
-    corto: { path: '/discover/movie', params: { 'with_runtime.lte': 100, 'with_runtime.gte': 70, sort_by: 'vote_average.desc', 'vote_count.gte': 250 } },
-    scifi: { path: '/discover/movie', params: { with_genres: '878', sort_by: 'popularity.desc', 'vote_count.gte': 200 } },
-    serie: { path: '/discover/tv', params: { sort_by: 'popularity.desc', 'vote_count.gte': 120 } },
+    trending: { path: '/discover/movie', params: { 'vote_count.gte': 150 } },
+    capolavori: { path: '/discover/movie', params: { 'vote_average.gte': 7.8, 'vote_count.gte': 1200, sort_by: 'vote_average.desc' } },
+    leggero: { path: '/discover/movie', params: { with_genres: '35', 'vote_count.gte': 150 } },
+    romantico: { path: '/discover/movie', params: { with_genres: '10749', 'vote_count.gte': 150 } },
+    thriller: { path: '/discover/movie', params: { with_genres: '53', 'vote_count.gte': 200 } },
+    mistero: { path: '/discover/movie', params: { with_genres: '9648', 'vote_count.gte': 180 } },
+    drammatico: { path: '/discover/movie', params: { with_genres: '18', 'vote_count.gte': 400 } },
+    corto: { path: '/discover/movie', params: { 'with_runtime.lte': 100, 'with_runtime.gte': 70, 'vote_count.gte': 250 } },
+    italiano: { path: '/discover/movie', params: { with_original_language: 'it', 'vote_count.gte': 100 } },
+    francese: { path: '/discover/movie', params: { with_original_language: 'fr', 'vote_count.gte': 120 } },
+    asiatico: { path: '/discover/movie', params: { with_original_language: 'ko|ja', 'vote_count.gte': 120 } },
+    scifi: { path: '/discover/movie', params: { with_genres: '878', 'vote_count.gte': 200 } },
+    animazione: { path: '/discover/movie', params: { with_genres: '16', 'vote_count.gte': 200 } },
+    documentario: { path: '/discover/movie', params: { with_genres: '99', 'vote_count.gte': 60 } },
+    horror: { path: '/discover/movie', params: { with_genres: '27', 'vote_count.gte': 200 } },
+    storico: { path: '/discover/movie', params: { with_genres: '36', 'vote_count.gte': 120 } },
+    serie: { path: '/discover/tv', params: { 'vote_count.gte': 120 } },
   };
-  const cfg = configs[mood] || configs.leggero;
-  const res = await tmdbFetch(cfg.path, cfg.params);
+  const cfg = configs[mood] || configs.trending;
+  const isTv = cfg.path.endsWith('/tv');
+
+  const params = {
+    sort_by: sortBy !== 'popularity.desc' ? sortBy : (cfg.params.sort_by || 'popularity.desc'),
+    page,
+    ...cfg.params,
+  };
+  if (sortBy !== 'popularity.desc') params.sort_by = sortBy;
+
+  if (decade !== 'all' && decadeRanges[decade]) {
+    const r = decadeRanges[decade];
+    if (isTv) {
+      params['first_air_date.gte'] = r.gte;
+      params['first_air_date.lte'] = r.lte;
+    } else {
+      params['primary_release_date.gte'] = r.gte;
+      params['primary_release_date.lte'] = r.lte;
+    }
+  }
+
+  const res = await tmdbFetch(cfg.path, params);
 
   if (!res) {
     return {
-      items: SEED_CATALOG.filter((item) => {
-        if (mood === 'corto') return item.media_type === 'movie' && item.runtime && item.runtime <= 100;
-        if (mood === 'serie') return item.media_type === 'tv';
-        return (item.moods || []).includes(mood);
-      }),
+      items:
+        page === 1
+          ? SEED_CATALOG.filter((item) => {
+              if (mood === 'corto') return item.media_type === 'movie' && item.runtime && item.runtime <= 100;
+              if (mood === 'serie') return item.media_type === 'tv';
+              if (mood === 'trending' || mood === 'capolavori') return true;
+              return (item.moods || []).includes(mood);
+            })
+          : [],
       source: 'local',
+      totalPages: 1,
     };
   }
-  const type = cfg.path.endsWith('/tv') ? 'tv' : 'movie';
   return {
-    items: (res.data.results || []).map((r) => normalize(r, type)),
+    items: (res.data.results || []).map((r) => normalize(r, isTv ? 'tv' : 'movie')),
     source: res.mode,
+    totalPages: res.data.total_pages || 1,
   };
 }
 
