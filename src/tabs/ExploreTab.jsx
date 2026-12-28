@@ -54,8 +54,8 @@ export default function ExploreTab({
         </p>
       </div>
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="relative flex-1">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             ref={searchInputRef}
@@ -107,7 +107,7 @@ export default function ExploreTab({
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex min-w-0 items-center gap-1.5">
         <div
           ref={moodRailRef}
           onWheel={(e) => {
@@ -117,7 +117,7 @@ export default function ExploreTab({
               el.scrollLeft += e.deltaY;
             }
           }}
-          className="no-scrollbar flex flex-1 gap-2 overflow-x-auto pb-1"
+          className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1"
         >
           {MOODS.map((m) => {
             const active = !exploreQuery && exploreMood === m.id;
