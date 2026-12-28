@@ -126,13 +126,58 @@ export async function searchMulti(query) {
           (item.year || '').includes(lower)
       ),
       source: 'local',
+      matchedPerson: null,
     };
   }
+
+  const rawResults = res.data.results || [];
+  const itemsMap = new Map();
+
+  // 1) Titoli diretti (film e serie TV)
+  rawResults
+    .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
+    .forEach((r) => {
+      const item = normalize(r);
+      itemsMap.set(`${item.media_type}_${item.tmdb_id}`, item);
+    });
+
+  // 2) Se la ricerca combacia con un regista/persona, recupera i suoi film/serie diretti
+  let matchedPerson = null;
+  const topPerson = rawResults.find((r) => r.media_type === 'person' && r.id);
+  if (topPerson) {
+    try {
+      const creditsRes = await tmdbFetch(`/person/${topPerson.id}/combined_credits`);
+      const crewDirected = (creditsRes?.data?.crew || []).filter(
+        (c) => c.job === 'Director' || c.job === 'Creator'
+      );
+      const sourceList = crewDirected.length > 0 ? crewDirected : (creditsRes?.data?.cast || []);
+      const isDirector = crewDirected.length > 0;
+
+      if (sourceList.length > 0) {
+        matchedPerson = {
+          name: topPerson.name,
+          role: isDirector ? 'Regia di' : 'Con',
+        };
+      }
+
+      sourceList
+        .filter((c) => (c.media_type === 'movie' || c.media_type === 'tv') && (c.vote_count || 0) >= 20)
+        .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+        .slice(0, 18)
+        .forEach((c) => {
+          const item = normalize(c, c.media_type);
+          const key = `${item.media_type}_${item.tmdb_id}`;
+          if (!itemsMap.has(key)) itemsMap.set(key, item);
+        });
+    } catch {
+      // ignora se credits non disponibile
+    }
+  }
+
   return {
-    items: (res.data.results || [])
-      .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
-      .map((r) => normalize(r)),
+    items: Array.from(itemsMap.values()),
     source: res.mode,
+    matchedPerson,
   };
 }
 

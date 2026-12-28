@@ -12,6 +12,7 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
+  Plus,
 } from 'lucide-react';
 import { MOODS, USER_A, USER_B } from './data/seed.js';
 import {
@@ -62,6 +63,7 @@ export default function App() {
   const [exploreMood, setExploreMood] = useState('trending');
   const [exploreQuery, setExploreQuery] = useState('');
   const [exploreResults, setExploreResults] = useState([]);
+  const [matchedPerson, setMatchedPerson] = useState(null);
   const [exploreLoading, setExploreLoading] = useState(false);
   const [hideBoth, setHideBoth] = useState(false);
 
@@ -77,6 +79,12 @@ export default function App() {
   const unsubRef = useRef(() => {});
   const hydratedRef = useRef(new Set());
   const recsRailRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  const openQuickSearch = () => {
+    setActiveTab('explore');
+    setTimeout(() => searchInputRef.current?.focus(), 60);
+  };
 
   const scrollRecs = (dir) => {
     recsRailRef.current?.scrollBy({ left: dir * 560, behavior: 'smooth' });
@@ -251,6 +259,7 @@ export default function App() {
           : await discoverByMood(exploreMood);
         if (!cancelled) {
           setExploreResults(res.items);
+          setMatchedPerson(res.matchedPerson || null);
           setDataSource(res.source);
         }
       } catch (err) {
@@ -728,10 +737,11 @@ export default function App() {
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
+                  ref={searchInputRef}
                   type="search"
                   value={exploreQuery}
                   onChange={(e) => setExploreQuery(e.target.value)}
-                  placeholder="Cerca un film o una serie TV (es. Amélie, Severance, Sorrentino)..."
+                  placeholder="Cerca film, serie TV o regista (es. Amélie, Sorrentino, Nolan)..."
                   className="w-full rounded-2xl border border-white/15 bg-[#141722] py-3 pl-10 pr-10 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50 focus:ring-2 focus:ring-amber-400/15"
                 />
                 {exploreQuery && (
@@ -782,10 +792,17 @@ export default function App() {
               })}
             </div>
 
-            <div className="text-xs text-zinc-400">
-              {exploreLoading
-                ? 'Ricerca in corso…'
-                : `${filteredExplore.length} titoli • ${sourceLabel}`}
+            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+              <span>
+                {exploreLoading
+                  ? 'Ricerca in corso…'
+                  : `${filteredExplore.length} titoli • ${sourceLabel}`}
+              </span>
+              {!exploreLoading && matchedPerson && exploreQuery.trim() && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+                  🎬 {matchedPerson.role} {matchedPerson.name}
+                </span>
+              )}
             </div>
 
             {!exploreLoading && filteredExplore.length === 0 ? (
@@ -826,13 +843,22 @@ export default function App() {
                   La vostra watchlist condivisa, con note libere per ricordarvi perché l&apos;avete salvato.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setPickerOpen(true)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20"
-              >
-                <Dices className="h-4 w-4" /> Pesca a sorte!
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={openQuickSearch}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/[0.12]"
+                >
+                  <Plus className="h-4 w-4" /> Aggiungi titolo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20"
+                >
+                  <Dices className="h-4 w-4" /> Pesca a sorte!
+                </button>
+              </div>
             </div>
 
             <div className="inline-flex rounded-2xl border border-white/[0.08] bg-[#141722] p-1">
@@ -972,13 +998,22 @@ export default function App() {
         {/* TAB 4: VISTI & DIARIO */}
         {activeTab === 'diary' && (
           <div className="animate-fade-in-up space-y-5">
-            <div>
-              <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
-                Visti &amp; Diario
-              </h1>
-              <p className="mt-1 text-sm text-zinc-400">
-                L&apos;archivio di ciò che avete visto insieme o da soli, con doppio voto a stelline e ricordo della serata.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
+                  Visti &amp; Diario
+                </h1>
+                <p className="mt-1 text-sm text-zinc-400">
+                  L&apos;archivio di ciò che avete visto insieme o da soli, con doppio voto a stelline e ricordo della serata.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openQuickSearch}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/[0.12]"
+              >
+                <Plus className="h-4 w-4" /> Segna già visto
+              </button>
             </div>
 
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">

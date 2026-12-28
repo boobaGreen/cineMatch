@@ -22,6 +22,7 @@ export default async function handler(req, res) {
     '/discover/tv',
     '/movie/',
     '/tv/',
+    '/person/',
   ];
   if (!allowedPrefixes.some((p) => path.startsWith(p))) {
     return res.status(403).json({ error: 'Endpoint non consentito.' });
