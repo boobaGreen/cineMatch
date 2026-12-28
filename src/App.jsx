@@ -581,6 +581,16 @@ export default function App() {
     });
   };
 
+  const handleResetDiscoverSwipes = async () => {
+    setSwipes((prev) => {
+      const next = prev.filter((s) => s.mode !== 'discover');
+      saveLocalSwipes(next);
+      return next;
+    });
+    await clearSwipesByModeCloud('discover');
+    showToast('Swipe "Scopri nuovi" azzerati!');
+  };
+
   // Backup & pulizia
   const handleExport = () => {
     const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
@@ -992,6 +1002,7 @@ export default function App() {
           total: items.length,
           watchlist: stats.watchlistCount,
           watched: stats.watchedCount,
+          discoverSwipes: swipes.filter((s) => s.mode === 'discover').length,
         }}
         onClose={() => setSettingsOpen(false)}
         onOpenGuide={() => setOnboardingOpen(true)}
@@ -1001,6 +1012,7 @@ export default function App() {
         onImport={handleImport}
         onClearWatchlist={handleClearWatchlist}
         onClearDiary={handleClearDiary}
+        onClearDiscoverSwipes={handleResetDiscoverSwipes}
         onClearAll={handleClearAll}
       />
 

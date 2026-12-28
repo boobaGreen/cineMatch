@@ -17,7 +17,7 @@ export default function SettingsModal({
   requirePassword = false,
   dataSource,
   syncStatus,
-  counts = { total: 0, watchlist: 0, watched: 0 },
+  counts = { total: 0, watchlist: 0, watched: 0, discoverSwipes: 0 },
   onClose,
   onOpenGuide,
   onSwitchProfile,
@@ -26,9 +26,10 @@ export default function SettingsModal({
   onImport,
   onClearWatchlist,
   onClearDiary,
+  onClearDiscoverSwipes,
   onClearAll,
 }) {
-  const [confirmMode, setConfirmMode] = useState(null); // null | 'watchlist' | 'diary' | 'all'
+  const [confirmMode, setConfirmMode] = useState(null); // null | 'watchlist' | 'diary' | 'discoverSwipes' | 'all'
   const [confirmText, setConfirmText] = useState('');
 
   if (!open) return null;
@@ -46,6 +47,8 @@ export default function SettingsModal({
       await onClearWatchlist();
     } else if (confirmMode === 'diary') {
       await onClearDiary();
+    } else if (confirmMode === 'discoverSwipes') {
+      await onClearDiscoverSwipes();
     } else if (confirmMode === 'all' && confirmText.trim().toUpperCase() === 'CANCELLA') {
       await onClearAll();
     } else {
@@ -244,6 +247,18 @@ export default function SettingsModal({
 
               <button
                 type="button"
+                disabled={(counts.discoverSwipes || 0) === 0}
+                onClick={() => setConfirmMode('discoverSwipes')}
+                className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs font-semibold text-zinc-200 transition hover:border-purple-400/40 hover:bg-purple-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span>Azzera swipe &ldquo;Scopri nuovi&rdquo;</span>
+                <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold text-purple-300">
+                  {counts.discoverSwipes || 0}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 disabled={counts.total === 0}
                 onClick={() => {
                   setConfirmText('');
@@ -275,6 +290,13 @@ export default function SettingsModal({
                       Vuoi azzerare stati <em>Visto</em>, voti e ricordi di{' '}
                       <strong>{counts.watched}</strong> titoli? I titoli salvati in{' '}
                       <em>In programma</em> resteranno.
+                    </>
+                  )}
+                  {confirmMode === 'discoverSwipes' && (
+                    <>
+                      Vuoi azzerare tutti i <strong>{counts.discoverSwipes || 0}</strong> swipe di{' '}
+                      <strong>Scopri nuovi</strong> (per entrambi)? La lista <em>In programma</em>{' '}
+                      e il <em>Diario</em> non verranno toccati.
                     </>
                   )}
                   {confirmMode === 'all' && (
