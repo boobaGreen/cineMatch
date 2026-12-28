@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { INITIAL_ITEMS, MOODS, USER_A, USER_B } from './data/seed.js';
 import {
-  connectFirestore,
+  connectCloud,
   itemKey,
   loadLocalItems,
   normalizeItem,
@@ -91,10 +91,10 @@ export default function App() {
     };
   }, [items]);
 
-  // Firestore listener
+  // Supabase Realtime listener
   const reconnectCloud = useCallback(() => {
     unsubRef.current();
-    unsubRef.current = connectFirestore(
+    unsubRef.current = connectCloud(
       (cloudItems) => setItems(cloudItems),
       (st) => setSyncStatus(st)
     );

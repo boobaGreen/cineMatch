@@ -1,9 +1,7 @@
-import { initializeApp, getApps } from 'firebase/app';
-import { getFirestore, collection, doc, setDoc, onSnapshot } from 'firebase/firestore';
+import { createClient } from '@supabase/supabase-js';
 import { INITIAL_ITEMS } from '../data/seed.js';
 
 const ITEMS_KEY = 'cinematch_items_v2';
-const FB_KEY = 'cinematch_firebase_config';
 
 export function itemKey(mediaType, tmdbId) {
   return `${mediaType}_${Number(tmdbId)}`;
@@ -11,6 +9,7 @@ export function itemKey(mediaType, tmdbId) {
 
 export function normalizeItem(raw) {
   return {
+    id: itemKey(raw.media_type, raw.tmdb_id),
     tmdb_id: Number(raw.tmdb_id),
     media_type: raw.media_type === 'tv' ? 'tv' : 'movie',
     title: raw.title || 'Senza titolo',
@@ -25,40 +24,6 @@ export function normalizeItem(raw) {
     diary_comment: typeof raw.diary_comment === 'string' ? raw.diary_comment : '',
     updated_at: Number(raw.updated_at) || Date.now(),
   };
-}
-
-export function getFirebaseConfig() {
-  const stored = localStorage.getItem(FB_KEY);
-  if (stored) {
-    try {
-      const parsed = JSON.parse(stored);
-      if (parsed?.projectId && parsed?.apiKey) return parsed;
-    } catch {
-      return null;
-    }
-  }
-  const envRaw = (import.meta.env.VITE_FIREBASE_CONFIG || '').trim();
-  if (envRaw) {
-    try {
-      const parsed = JSON.parse(envRaw);
-      if (parsed?.projectId && parsed?.apiKey) return parsed;
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-export function setFirebaseConfig(raw) {
-  if (!raw || (typeof raw === 'string' && !raw.trim())) {
-    localStorage.removeItem(FB_KEY);
-    return;
-  }
-  const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  if (!obj?.projectId || !obj?.apiKey) {
-    throw new Error('Config Firebase non valida: servono almeno apiKey e projectId.');
-  }
-  localStorage.setItem(FB_KEY, JSON.stringify(obj));
 }
 
 export function loadLocalItems() {
@@ -80,52 +45,88 @@ export function saveLocalItems(items) {
   localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
 }
 
-let dbInstance = null;
+function getSupabaseCredentials() {
+  const url = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+  const key = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  if (!url || !key) return null;
+  return { url, key };
+}
 
-export function connectFirestore(onItems, onStatus) {
-  const cfg = getFirebaseConfig();
-  if (!cfg) {
-    dbInstance = null;
+let supabase = null;
+
+export function connectCloud(onItems, onStatus) {
+  const creds = getSupabaseCredentials();
+  if (!creds) {
+    supabase = null;
     onStatus({ mode: 'local', label: 'Locale' });
     return () => {};
   }
 
   onStatus({ mode: 'connecting', label: 'Connessione…' });
   try {
-    const appName = 'cinematch-app';
-    const existing = getApps().find((a) => a.name === appName);
-    const app = existing || initializeApp(cfg, appName);
-    dbInstance = getFirestore(app);
-    const colRef = collection(dbInstance, 'items');
-
-    return onSnapshot(
-      colRef,
-      (snap) => {
-        const list = [];
-        snap.forEach((d) => {
-          const data = d.data();
-          if (data?.tmdb_id && data?.media_type) list.push(normalizeItem(data));
-        });
-        list.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
-        saveLocalItems(list);
-        onItems(list);
-        onStatus({ mode: 'cloud', label: 'Cloud live' });
-      },
-      (err) => {
-        console.error('Firestore error:', err);
-        onStatus({ mode: 'error', label: 'Errore sync' });
-      }
-    );
+    supabase = createClient(creds.url, creds.key);
   } catch (err) {
-    console.error('Firebase init error:', err);
-    dbInstance = null;
-    onStatus({ mode: 'error', label: 'Errore Firebase' });
+    console.error('Supabase init error:', err);
+    supabase = null;
+    onStatus({ mode: 'error', label: 'Errore Supabase' });
     return () => {};
   }
+
+  let cancelled = false;
+
+  async function fetchAll() {
+    const { data, error } = await supabase
+      .from('items')
+      .select('*')
+      .order('updated_at', { ascending: false });
+
+    if (cancelled) return;
+    if (error) {
+      console.error('Supabase fetch error:', error);
+      onStatus({ mode: 'error', label: 'Errore sync' });
+      return;
+    }
+
+    const list = (data || []).map(normalizeItem);
+    if (list.length === 0) {
+      // Prima inizializzazione: mantiene i titoli locali solo se la tabella è ancora vuota
+      onStatus({ mode: 'cloud', label: 'Cloud live' });
+      return;
+    }
+    saveLocalItems(list);
+    onItems(list);
+    onStatus({ mode: 'cloud', label: 'Cloud live' });
+  }
+
+  fetchAll();
+
+  const channel = supabase
+    .channel('cinematch-items-realtime')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'items' },
+      () => {
+        fetchAll();
+      }
+    )
+    .subscribe((status) => {
+      if (cancelled) return;
+      if (status === 'SUBSCRIBED') {
+        onStatus({ mode: 'cloud', label: 'Cloud live' });
+      }
+    });
+
+  return () => {
+    cancelled = true;
+    supabase?.removeChannel(channel);
+  };
 }
 
 export async function persistItemCloud(item) {
-  if (!dbInstance) return;
-  const key = itemKey(item.media_type, item.tmdb_id);
-  await setDoc(doc(dbInstance, 'items', key), item, { merge: true });
+  if (!supabase) return;
+  const row = normalizeItem(item);
+  const { error } = await supabase
+    .from('items')
+    .upsert(row, { onConflict: 'id' });
+  if (error) throw error;
 }

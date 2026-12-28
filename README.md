@@ -8,14 +8,13 @@ npm install
 npm run dev
 ```
 
-## Variabili d'ambiente (Vercel & locale)
-1. **Su Vercel** (consigliato, chiave mai esposta nel browser):
-   - Vai in **Project Settings → Environment Variables**
-   - Aggiungi **`TMDB_API_KEY`** con la tua **Chiave API (v3)** di TMDB (la stringa corta da ~32 caratteri; il *Read Access Token* non serve)
-   - L'app usa automaticamente la funzione serverless [api/tmdb.js](api/tmdb.js).
-2. **In locale** (opzionale):
-   - Copia `.env.example` in `.env.local` e compila `VITE_TMDB_API_KEY=...` (e opzionalmente `VITE_FIREBASE_CONFIG={...}`).
-   - In alternativa puoi incollare le chiavi direttamente dal pulsante **⚙️** nell'app.
+## Variabili d'ambiente su Vercel
+In **Project Settings → Environment Variables** aggiungi:
+1. **`TMDB_API_KEY`** — la tua chiave API v3 di TMDB (usata dal proxy serverless [api/tmdb.js](api/tmdb.js), mai esposta nel browser).
+2. **`VITE_SUPABASE_URL`** — URL del progetto Supabase (`https://xxx.supabase.co`).
+3. **`VITE_SUPABASE_ANON_KEY`** — chiave pubblica `anon` del progetto Supabase.
+
+Per creare la tabella `items` e abilitare Realtime su Supabase, esegui la query in [supabase/schema.sql](supabase/schema.sql) dentro **Supabase → SQL Editor**.
 
 ## Build produzione
 ```bash
