@@ -1365,7 +1365,7 @@ export default function App() {
       </main>
 
       <footer className="relative z-10 mx-auto max-w-6xl px-4 pb-6 pt-2 text-center text-[11px] tracking-wide text-zinc-500">
-        CineMatch · 🎬 🍿 📽️ ▶️ · 🎈 🪴 🌱 ☀️ · {USER_A} &amp; {USER_B}
+        CineMatch · {USER_A} &amp; {USER_B}
       </footer>
 
       {/* Mobile Bottom Nav */}
