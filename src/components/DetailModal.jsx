@@ -1,0 +1,213 @@
+import React, { useEffect, useState } from 'react';
+import { X, Eye, Star } from 'lucide-react';
+import Poster from './Poster.jsx';
+import StarRating from './StarRating.jsx';
+import { getWatchBadge } from './MediaCard.jsx';
+import { getDetails } from '../lib/tmdb.js';
+import { USER_A, USER_B } from '../data/seed.js';
+
+export default function DetailModal({
+  item,
+  saved,
+  onClose,
+  onToggleClaudio,
+  onToggleEusebia,
+  onToggleWatchlist,
+  onUpdateField,
+  onSetRating,
+}) {
+  const [details, setDetails] = useState(item);
+  const [note, setNote] = useState(saved?.note || '');
+  const [comment, setComment] = useState(saved?.diary_comment || '');
+
+  useEffect(() => {
+    setDetails(item);
+    setNote(saved?.note || '');
+    setComment(saved?.diary_comment || '');
+    if (!item) return;
+    let cancelled = false;
+    getDetails(item.media_type, item.tmdb_id)
+      .then((full) => {
+        if (!cancelled && full) setDetails((prev) => ({ ...prev, ...full }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [item?.media_type, item?.tmdb_id]);
+
+  if (!item) return null;
+
+  const badge = getWatchBadge(saved);
+  const c = Boolean(saved?.watched_claudio);
+  const e = Boolean(saved?.watched_eusebia);
+  const both = c && e;
+  const wl = Boolean(saved?.watchlist);
+
+  const runtime = details?.runtime
+    ? details.media_type === 'tv'
+      ? `${details.runtime} min/ep`
+      : `${details.runtime} min`
+    : '';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      onClick={onClose}
+    >
+      <div
+        className="animate-fade-in-up relative grid max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-white/15 bg-[#141722] shadow-[0_24px_70px_rgba(0,0,0,0.75)] md:grid-cols-[260px_1fr]"
+        onClick={(ev) => ev.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Chiudi scheda"
+          className="absolute right-3.5 top-3.5 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/70 text-zinc-200 transition hover:bg-zinc-800"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="min-h-[260px] bg-[#0e1017] md:min-h-full">
+          <Poster item={details || item} />
+        </div>
+
+        <div className="flex flex-col gap-4 p-6">
+          <div>
+            <span className={`mb-2 inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`}>
+              {badge.text}
+            </span>
+            <h2 className="pr-8 font-display text-2xl font-bold leading-tight text-white">
+              {details?.title || item.title}
+            </h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+              <span>{item.media_type === 'tv' ? 'Serie TV' : 'Film'}</span>
+              {details?.year && <span>• {details.year}</span>}
+              {runtime && <span>• {runtime}</span>}
+              {details?.vote_average > 0 && (
+                <span className="font-semibold text-amber-400">• ★ {details.vote_average}</span>
+              )}
+            </div>
+            {details?.genres?.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {details.genres.map((g) => (
+                  <span
+                    key={g}
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] text-zinc-300"
+                  >
+                    {g}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <p className="text-sm leading-relaxed text-zinc-300">
+            {details?.overview || 'Aggiungi la chiave TMDB nelle impostazioni per leggere la trama completa in italiano.'}
+          </p>
+
+          {/* Toggle principali */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleClaudio(details || item)}
+              className={`cursor-pointer rounded-xl border px-2 py-2.5 text-center transition ${
+                both
+                  ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                  : c
+                  ? 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+                  : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/20'
+              }`}
+            >
+              <div className="text-xs font-bold">{USER_A}</div>
+              <div className="mt-0.5 flex items-center justify-center gap-1 text-[11px] opacity-85">
+                {c && <Eye className="h-3 w-3" />}
+                <span>{c ? 'Visto' : 'Non visto'}</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleEusebia(details || item)}
+              className={`cursor-pointer rounded-xl border px-2 py-2.5 text-center transition ${
+                both
+                  ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                  : e
+                  ? 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+                  : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/20'
+              }`}
+            >
+              <div className="text-xs font-bold">{USER_B}</div>
+              <div className="mt-0.5 flex items-center justify-center gap-1 text-[11px] opacity-85">
+                {e && <Eye className="h-3 w-3" />}
+                <span>{e ? 'Visto' : 'Non visto'}</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleWatchlist(details || item)}
+              className={`cursor-pointer rounded-xl border px-2 py-2.5 text-center transition ${
+                wl
+                  ? 'border-amber-400/45 bg-amber-400/15 text-amber-200'
+                  : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/20'
+              }`}
+            >
+              <div className="text-xs font-bold">Lista</div>
+              <div className="mt-0.5 flex items-center justify-center gap-1 text-[11px] opacity-85">
+                <Star className={`h-3 w-3 ${wl ? 'fill-amber-300' : ''}`} />
+                <span>{wl ? 'In programma' : 'Aggiungi'}</span>
+              </div>
+            </button>
+          </div>
+
+          {/* Nota libera */}
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-zinc-400">Nota condivisa</label>
+            <textarea
+              rows={2}
+              value={note}
+              onChange={(ev) => setNote(ev.target.value)}
+              onBlur={() => onUpdateField(details || item, { note: note.trim() }, 'Nota salvata')}
+              placeholder="Es. Me l’ha consigliato lei, lo guardiamo venerdì…"
+              className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50"
+            />
+          </div>
+
+          {/* Doppio voto & diario se visto da almeno uno */}
+          {(c || e) && (
+            <div className="space-y-3 border-t border-white/[0.08] pt-3">
+              <div className="grid grid-cols-2 gap-2.5">
+                <StarRating
+                  label={`Voto ${USER_A}`}
+                  value={saved?.rating_claudio || 0}
+                  onChange={(val) => onSetRating(details || item, 'claudio', val)}
+                />
+                <StarRating
+                  label={`Voto ${USER_B}`}
+                  value={saved?.rating_eusebia || 0}
+                  onChange={(val) => onSetRating(details || item, 'eusebia', val)}
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-zinc-400">
+                  Ricordo della serata
+                </label>
+                <textarea
+                  rows={2}
+                  value={comment}
+                  onChange={(ev) => setComment(ev.target.value)}
+                  onBlur={() =>
+                    onUpdateField(details || item, { diary_comment: comment.trim() }, 'Ricordo salvato')
+                  }
+                  placeholder="Una frasetta per ricordare com’è andata…"
+                  className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
