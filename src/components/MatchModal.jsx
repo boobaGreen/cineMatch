@@ -7,6 +7,8 @@ import {
   Sparkles,
   Bookmark,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import Poster from './Poster.jsx';
 import { discoverByMood, getRecommendations } from '../lib/tmdb.js';
@@ -49,6 +51,7 @@ export default function MatchModal({
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef(null);
+  const themeRailRef = useRef(null);
 
   const otherUser = activeUser === 'eusebia' ? 'claudio' : 'eusebia';
   const otherName = activeUser === 'eusebia' ? USER_A : USER_B;
@@ -264,25 +267,68 @@ export default function MatchModal({
             </button>
           ))}
         </div>
+
+        {/* Micro-spiegazione elegante della tab attiva */}
+        <p className="mt-2.5 text-center text-[11px] leading-relaxed text-zinc-400">
+          {mode === 'tonight' && (
+            <>
+              Voto segreto sui vostri <strong className="text-zinc-200">In programma</strong> · se entrambi mettete{' '}
+              <span className="text-emerald-300">♥</span>, scatta il <strong className="text-amber-300">Match 🎈</strong> per stasera.
+            </>
+          )}
+          {mode === 'discover' && (
+            <>
+              Titoli mai visti {theme === 'forYou' ? <>dai <strong className="text-zinc-200">vostri gusti</strong></> : <>da <strong className="text-zinc-200">TMDB</strong></>} · ogni{' '}
+              <strong className="text-amber-300">Match 🎈</strong> va in <strong className="text-zinc-200">In programma</strong>.
+            </>
+          )}
+          {mode === 'matches' && (
+            <>
+              Tutti i titoli su cui tu e <strong className="text-zinc-200">{otherName}</strong> avete messo{' '}
+              <span className="text-emerald-300">♥</span>.
+            </>
+          )}
+        </p>
       </div>
 
       {/* Discover theme chips */}
       {mode === 'discover' && (
-        <div className="no-scrollbar mx-auto mt-3 flex w-full max-w-2xl gap-1.5 overflow-x-auto px-4 pb-1">
-          {DISCOVER_THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTheme(t.id)}
-              className={`cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                theme === t.id
-                  ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
-                  : 'border-white/10 bg-[#141722] text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="mx-auto mt-2.5 flex w-full max-w-2xl items-center gap-1.5 px-4">
+          <button
+            type="button"
+            onClick={() => themeRailRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
+            aria-label="Scorri temi a sinistra"
+            className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-[#141722] text-zinc-300 transition hover:bg-white/[0.1] hover:text-white md:inline-flex"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
+          <div
+            ref={themeRailRef}
+            className="no-scrollbar flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1"
+          >
+            {DISCOVER_THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTheme(t.id)}
+                className={`cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                  theme === t.id
+                    ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
+                    : 'border-white/10 bg-[#141722] text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => themeRailRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
+            aria-label="Scorri temi a destra"
+            className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-[#141722] text-zinc-300 transition hover:bg-white/[0.1] hover:text-white md:inline-flex"
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
