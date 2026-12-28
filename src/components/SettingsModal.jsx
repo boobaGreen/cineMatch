@@ -201,10 +201,12 @@ export default function SettingsModal({
           </div>
         </div>
 
-        <hr className="my-5 border-white/[0.08]" />
+        {activeUser === 'claudio' && (
+          <>
+            <hr className="my-5 border-white/[0.08]" />
 
-        {/* Pulizia dati con conferma */}
-        <div className="space-y-3">
+            {/* Pulizia dati con conferma (solo Claudio) */}
+            <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="text-xs font-bold uppercase tracking-wider text-red-300">
               Pulizia dati ({counts.total} {counts.total === 1 ? 'titolo' : 'titoli'})
@@ -314,6 +316,8 @@ export default function SettingsModal({
             </div>
           )}
         </div>
+          </>
+        )}
       </div>
     </div>
   );
