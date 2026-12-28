@@ -1,4 +1,4 @@
--- Esegui questa query in Supabase → SQL Editor per creare la tabella `items` di CineMatch
+-- Esegui questa query in Supabase → SQL Editor per creare le tabelle di CineMatch
 
 create table if not exists public.items (
   id text primary key,
@@ -18,7 +18,7 @@ create table if not exists public.items (
   updated_at bigint not null default (extract(epoch from now()) * 1000)::bigint
 );
 
--- Se la tabella esiste già, aggiungi la colonna watched_at senza perdere dati:
+-- Aggiornamento sicuro se `items` esiste già:
 alter table public.items add column if not exists watched_at bigint;
 
 -- Abilita Row Level Security con accesso pubblico per app personale privata
@@ -31,5 +31,28 @@ create policy "cinematch_all_access"
   using (true)
   with check (true);
 
--- Abilita aggiornamenti Realtime in tempo reale tra i due dispositivi
-alter publication supabase_realtime add table public.items;
+-- Tabella separata per la modalità "Match di coppia" (swipe Sì / Passo)
+create table if not exists public.swipes (
+  id text primary key,
+  user_id text not null check (user_id in ('claudio', 'eusebia')),
+  mode text not null check (mode in ('tonight', 'discover')),
+  tmdb_id integer not null,
+  media_type text not null check (media_type in ('movie', 'tv')),
+  vote text not null check (vote in ('yes', 'no')),
+  title text not null,
+  year text default '',
+  poster_path text,
+  updated_at bigint not null default (extract(epoch from now()) * 1000)::bigint
+);
+
+alter table public.swipes enable row level security;
+
+drop policy if exists "cinematch_swipes_all_access" on public.swipes;
+create policy "cinematch_swipes_all_access"
+  on public.swipes
+  for all
+  using (true)
+  with check (true);
+
+-- Abilita Realtime su entrambe le tabelle (esegui separatamente se `items` era già presente)
+alter publication supabase_realtime add table public.swipes;

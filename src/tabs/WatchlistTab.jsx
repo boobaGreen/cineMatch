@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dices, Plus, X, Eye } from 'lucide-react';
+import { Dices, Plus, X, Eye, Heart } from 'lucide-react';
 import { USER_A, USER_B } from '../data/seed.js';
 import Poster from '../components/Poster.jsx';
 import { getWatchBadge } from '../components/MediaCard.jsx';
@@ -13,6 +13,7 @@ export default function WatchlistTab({
   wlTv,
   watchlistItems,
   onQuickSearch,
+  onOpenMatch,
   onOpenPicker,
   onOpenDetail,
   onToggleWatchlist,
@@ -38,6 +39,13 @@ export default function WatchlistTab({
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/[0.12]"
           >
             <Plus className="h-4 w-4" /> Aggiungi titolo
+          </button>
+          <button
+            type="button"
+            onClick={onOpenMatch}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-400/20"
+          >
+            <Heart className="h-3.5 w-3.5 fill-amber-300/30" /> Match! 🎈
           </button>
           <button
             type="button"

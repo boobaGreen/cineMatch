@@ -1,6 +1,43 @@
 import { createClient } from '@supabase/supabase-js';
 
 const ITEMS_KEY = 'cinematch_items_v3';
+const SWIPES_KEY = 'cinematch_swipes_v1';
+
+export function swipeKey(userId, mode, mediaType, tmdbId) {
+  return `${userId}_${mode}_${mediaType}_${Number(tmdbId)}`;
+}
+
+export function normalizeSwipe(raw) {
+  return {
+    id: swipeKey(raw.user_id, raw.mode, raw.media_type, raw.tmdb_id),
+    user_id: raw.user_id === 'eusebia' ? 'eusebia' : 'claudio',
+    mode: raw.mode === 'discover' ? 'discover' : 'tonight',
+    tmdb_id: Number(raw.tmdb_id),
+    media_type: raw.media_type === 'tv' ? 'tv' : 'movie',
+    vote: raw.vote === 'no' ? 'no' : 'yes',
+    title: raw.title || 'Senza titolo',
+    year: raw.year ? String(raw.year) : '',
+    poster_path: raw.poster_path || null,
+    updated_at: Number(raw.updated_at) || Date.now(),
+  };
+}
+
+export function loadLocalSwipes() {
+  try {
+    const raw = localStorage.getItem(SWIPES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.map(normalizeSwipe);
+    }
+  } catch {
+    // continua vuoto
+  }
+  return [];
+}
+
+export function saveLocalSwipes(swipes) {
+  localStorage.setItem(SWIPES_KEY, JSON.stringify(swipes));
+}
 
 export function itemKey(mediaType, tmdbId) {
   return `${mediaType}_${Number(tmdbId)}`;
@@ -143,4 +180,62 @@ export async function deleteItemsCloud(ids) {
   if (!supabase || !Array.isArray(ids) || ids.length === 0) return;
   const { error } = await supabase.from('items').delete().in('id', ids);
   if (error) throw error;
+}
+
+export function connectSwipes(onSwipes) {
+  const creds = getSupabaseCredentials();
+  if (!creds || !supabase) return () => {};
+
+  let cancelled = false;
+
+  async function fetchAll() {
+    const { data, error } = await supabase
+      .from('swipes')
+      .select('*')
+      .order('updated_at', { ascending: false });
+
+    if (cancelled || error) return;
+    const list = (data || []).map(normalizeSwipe);
+    saveLocalSwipes(list);
+    onSwipes(list);
+  }
+
+  fetchAll();
+
+  const channel = supabase
+    .channel('cinematch-swipes-realtime')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'swipes' },
+      () => {
+        fetchAll();
+      }
+    )
+    .subscribe();
+
+  return () => {
+    cancelled = true;
+    supabase?.removeChannel(channel);
+  };
+}
+
+export async function upsertSwipeCloud(swipe) {
+  if (!supabase) return;
+  const { error } = await supabase.from('swipes').upsert(normalizeSwipe(swipe), { onConflict: 'id' });
+  if (error) {
+    // Fallback silenzioso se la tabella `swipes` non è ancora stata creata su Supabase
+    console.warn('Swipes cloud sync skipped:', error.message);
+  }
+}
+
+export async function deleteSwipeCloud(id) {
+  if (!supabase || !id) return;
+  const { error } = await supabase.from('swipes').delete().eq('id', id);
+  if (error) console.warn('Swipes cloud delete skipped:', error.message);
+}
+
+export async function clearSwipesByModeCloud(mode) {
+  if (!supabase) return;
+  const { error } = await supabase.from('swipes').delete().eq('mode', mode);
+  if (error) console.warn('Swipes cloud clear skipped:', error.message);
 }

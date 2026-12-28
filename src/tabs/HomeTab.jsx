@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Dices, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Dices, RefreshCw, ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import MediaCard from '../components/MediaCard.jsx';
 
 export default function HomeTab({
@@ -9,6 +9,7 @@ export default function HomeTab({
   stats,
   recs,
   getSaved,
+  onOpenMatch,
   onOpenPicker,
   onGoExplore,
   onGoWatchlist,
@@ -54,8 +55,16 @@ export default function HomeTab({
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button
               type="button"
-              onClick={onOpenPicker}
+              onClick={onOpenMatch}
               className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 px-5 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/25 transition hover:brightness-105 active:scale-95"
+            >
+              <Heart className="h-4 w-4 fill-zinc-950/20" />
+              Match! 🎈
+            </button>
+            <button
+              type="button"
+              onClick={onOpenPicker}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-amber-400/35 bg-amber-400/10 px-4 py-3 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/20 active:scale-95"
             >
               <Dices className="h-4 w-4" />
               Pesca a sorte!
@@ -63,7 +72,7 @@ export default function HomeTab({
             <button
               type="button"
               onClick={onGoExplore}
-              className="cursor-pointer rounded-2xl border border-white/15 bg-white/[0.06] px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/[0.12]"
+              className="cursor-pointer rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/[0.12]"
             >
               Cerca un titolo
             </button>

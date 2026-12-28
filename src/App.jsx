@@ -10,13 +10,21 @@ import {
 import { USER_A, USER_B } from './data/seed.js';
 import {
   clearAllCloud,
+  clearSwipesByModeCloud,
   connectCloud,
+  connectSwipes,
   deleteItemsCloud,
+  deleteSwipeCloud,
   itemKey,
   loadLocalItems,
+  loadLocalSwipes,
   normalizeItem,
+  normalizeSwipe,
   persistItemCloud,
   saveLocalItems,
+  saveLocalSwipes,
+  swipeKey,
+  upsertSwipeCloud,
 } from './lib/store.js';
 import {
   discoverByMood,
@@ -30,6 +38,7 @@ import SettingsModal from './components/SettingsModal.jsx';
 import ProfileGate from './components/ProfileGate.jsx';
 import OnboardingModal from './components/OnboardingModal.jsx';
 import AmbientSymbols from './components/AmbientSymbols.jsx';
+import MatchModal from './components/MatchModal.jsx';
 import HomeTab from './tabs/HomeTab.jsx';
 import ExploreTab from './tabs/ExploreTab.jsx';
 import WatchlistTab from './tabs/WatchlistTab.jsx';
@@ -64,6 +73,8 @@ export default function App() {
   const [switchingProfile, setSwitchingProfile] = useState(false);
 
   const [items, setItems] = useState(() => loadLocalItems());
+  const [swipes, setSwipes] = useState(() => loadLocalSwipes());
+  const [matchOpen, setMatchOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState({ mode: 'local', label: 'Locale' });
   const [dataSource, setDataSource] = useState('local');
   const [bannerDismissed, setBannerDismissed] = useState(
@@ -106,6 +117,8 @@ export default function App() {
 
   const toastTimer = useRef(null);
   const unsubRef = useRef(() => {});
+  const unsubSwipesRef = useRef(() => {});
+  const knownMatchesRef = useRef(new Set());
   const hydratedRef = useRef(new Set());
   const searchInputRef = useRef(null);
 
@@ -144,25 +157,55 @@ export default function App() {
     };
   }, [items]);
 
-  // Supabase Realtime listener
+  // Supabase Realtime listener (items + swipes)
   const reconnectCloud = useCallback(() => {
     unsubRef.current();
+    unsubSwipesRef.current();
     unsubRef.current = connectCloud(
       (cloudItems) => setItems(cloudItems),
       (st) => setSyncStatus(st)
     );
+    unsubSwipesRef.current = connectSwipes((cloudSwipes) => setSwipes(cloudSwipes));
   }, []);
 
   useEffect(() => {
     reconnectCloud();
-    return () => unsubRef.current();
+    return () => {
+      unsubRef.current();
+      unsubSwipesRef.current();
+    };
   }, [reconnectCloud]);
 
-  // Escape chiude modali
+  // Notifica toast live quando scatta un nuovo match in tempo reale anche fuori da MatchModal
+  useEffect(() => {
+    if (!activeUser) return;
+    const otherUser = activeUser === 'eusebia' ? 'claudio' : 'eusebia';
+    const otherName = activeUser === 'eusebia' ? USER_A : USER_B;
+    const map = new Map();
+    swipes.forEach((s) => map.set(`${s.user_id}_${s.mode}_${s.media_type}_${s.tmdb_id}`, s));
+
+    const firstInit = knownMatchesRef.current.size === 0;
+    swipes.forEach((s) => {
+      if (s.vote !== 'yes' || s.user_id !== activeUser) return;
+      const other = map.get(`${otherUser}_${s.mode}_${s.media_type}_${s.tmdb_id}`);
+      if (other?.vote === 'yes') {
+        const mk = `${s.mode}_${s.media_type}_${s.tmdb_id}`;
+        if (!knownMatchesRef.current.has(mk)) {
+          knownMatchesRef.current.add(mk);
+          if (!firstInit && !matchOpen) {
+            showToast(`🎈 Nuovo Match con ${otherName}: ${s.title}!`);
+          }
+        }
+      }
+    });
+  }, [swipes, activeUser, matchOpen, showToast]);
+
+  // Escape chiude modali (in ordine di sovrapposizione)
   useEffect(() => {
     const onKey = (ev) => {
       if (ev.key !== 'Escape') return;
       if (detailItem) setDetailItem(null);
+      else if (matchOpen) setMatchOpen(false);
       else if (pickerOpen) setPickerOpen(false);
       else if (settingsOpen) setSettingsOpen(false);
       else if (onboardingOpen) {
@@ -172,7 +215,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [detailItem, pickerOpen, settingsOpen, onboardingOpen]);
+  }, [detailItem, matchOpen, pickerOpen, settingsOpen, onboardingOpen]);
 
   // Evento PWA install (Android/Chrome)
   useEffect(() => {
@@ -486,6 +529,58 @@ export default function App() {
     setSwitchingProfile(false);
   };
 
+  const handleVoteSwipe = async (card, mode, vote) => {
+    if (!activeUser) return;
+    const entry = normalizeSwipe({
+      user_id: activeUser,
+      mode,
+      tmdb_id: card.tmdb_id,
+      media_type: card.media_type,
+      vote,
+      title: card.title,
+      year: card.year || '',
+      poster_path: card.poster_path || null,
+      updated_at: Date.now(),
+    });
+    setSwipes((prev) => {
+      const next = [entry, ...prev.filter((s) => s.id !== entry.id)];
+      saveLocalSwipes(next);
+      return next;
+    });
+    upsertSwipeCloud(entry).catch(console.error);
+  };
+
+  const handleUndoSwipe = async (mode, card) => {
+    if (!activeUser) return;
+    const id = swipeKey(activeUser, mode, card.media_type, card.tmdb_id);
+    setSwipes((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      saveLocalSwipes(next);
+      return next;
+    });
+    deleteSwipeCloud(id).catch(console.error);
+    showToast('Voto annullato');
+  };
+
+  const handleResetTonightSwipes = async () => {
+    setSwipes((prev) => {
+      const next = prev.filter((s) => s.mode !== 'tonight');
+      saveLocalSwipes(next);
+      return next;
+    });
+    await clearSwipesByModeCloud('tonight');
+    showToast('Pronti per una nuova serata! 🎈');
+  };
+
+  const handleEnsureWatchlist = (card) => {
+    const existing = getSaved(card.media_type, card.tmdb_id);
+    if (existing?.watchlist) return;
+    upsert(card, {
+      watchlist: true,
+      note: existing?.note || 'Match di coppia 🎈',
+    });
+  };
+
   // Backup & pulizia
   const handleExport = () => {
     const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
@@ -734,6 +829,7 @@ export default function App() {
             stats={stats}
             recs={recs}
             getSaved={getSaved}
+            onOpenMatch={() => setMatchOpen(true)}
             onOpenPicker={() => setPickerOpen(true)}
             onGoExplore={() => setActiveTab('explore')}
             onGoWatchlist={() => setActiveTab('watchlist')}
@@ -794,6 +890,7 @@ export default function App() {
             wlTv={stats.wlTv}
             watchlistItems={watchlistItems}
             onQuickSearch={openQuickSearch}
+            onOpenMatch={() => setMatchOpen(true)}
             onOpenPicker={() => setPickerOpen(true)}
             onOpenDetail={setDetailItem}
             onToggleWatchlist={toggleWatchlist}
@@ -852,6 +949,20 @@ export default function App() {
       </nav>
 
       {/* Modals */}
+      <MatchModal
+        open={matchOpen}
+        activeUser={activeUser}
+        items={items}
+        watchlist={stats.watchlist}
+        swipes={swipes}
+        onClose={() => setMatchOpen(false)}
+        onVote={handleVoteSwipe}
+        onUndo={handleUndoSwipe}
+        onResetTonight={handleResetTonightSwipes}
+        onOpenDetail={setDetailItem}
+        onEnsureWatchlist={handleEnsureWatchlist}
+      />
+
       <DetailModal
         item={detailItem}
         saved={detailItem ? getSaved(detailItem.media_type, detailItem.tmdb_id) : null}
