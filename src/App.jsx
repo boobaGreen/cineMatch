@@ -944,7 +944,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden pb-24 md:pb-12">
+    <div className="relative min-h-screen overflow-x-clip pb-24 md:pb-12">
       <div className="pointer-events-none fixed -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-amber-400/20 blur-[120px]" />
       <div className="pointer-events-none fixed -bottom-44 -left-36 h-[460px] w-[460px] rounded-full bg-sky-600/20 blur-[120px]" />
       <AmbientSymbols />
