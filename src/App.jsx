@@ -1580,6 +1580,7 @@ export default function App() {
       <SettingsModal
         open={settingsOpen}
         activeUser={activeUser}
+        requirePassword={REQUIRE_PASSWORD}
         dataSource={dataSource}
         syncStatus={syncStatus}
         counts={{

@@ -14,6 +14,7 @@ import {
 export default function SettingsModal({
   open,
   activeUser,
+  requirePassword = false,
   dataSource,
   syncStatus,
   counts = { total: 0, watchlist: 0, watched: 0 },
@@ -156,17 +157,19 @@ export default function SettingsModal({
             >
               <HelpCircle className="h-3.5 w-3.5" /> Guida rapida &amp; Installa
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                resetConfirm();
-                onClose();
-                onLogout();
-              }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.1]"
-            >
-              <LogOut className="h-3.5 w-3.5" /> Esci
-            </button>
+            {requirePassword && (
+              <button
+                type="button"
+                onClick={() => {
+                  resetConfirm();
+                  onClose();
+                  onLogout();
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.1]"
+              >
+                <LogOut className="h-3.5 w-3.5" /> Esci
+              </button>
+            )}
           </div>
         </div>
 

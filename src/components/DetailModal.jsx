@@ -124,7 +124,7 @@ export default function DetailModal({
           </div>
 
           <p className="text-sm leading-relaxed text-zinc-300">
-            {details?.overview || 'Aggiungi la chiave TMDB nelle impostazioni per leggere la trama completa in italiano.'}
+            {details?.overview || 'Nessuna trama disponibile in italiano per questo titolo.'}
           </p>
 
           {/* Dove guardarlo + Trailer */}
