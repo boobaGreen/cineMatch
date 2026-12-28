@@ -12,6 +12,7 @@ import {
   clearAllCloud,
   clearSwipesByModeCloud,
   connectCloud,
+  connectPresence,
   connectSwipes,
   deleteItemsCloud,
   deleteSwipeCloud,
@@ -73,6 +74,7 @@ export default function App() {
   const [swipes, setSwipes] = useState(() => loadLocalSwipes());
   const [matchOpen, setMatchOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState({ mode: 'local', label: 'Locale' });
+  const [onlineUsers, setOnlineUsers] = useState([]);
   const [dataSource, setDataSource] = useState('local');
   const [bannerDismissed, setBannerDismissed] = useState(
     () => sessionStorage.getItem('cinematch_banner_dismissed') === '1'
@@ -197,6 +199,15 @@ export default function App() {
       unsubSwipesRef.current();
     };
   }, [reconnectCloud]);
+
+  // Presence online in tempo reale (pallino verde se l'altro ha l'app aperta)
+  useEffect(() => {
+    if (!activeUser || syncStatus.mode !== 'cloud') {
+      setOnlineUsers([]);
+      return () => {};
+    }
+    return connectPresence(activeUser, setOnlineUsers);
+  }, [activeUser, syncStatus.mode]);
 
   // Notifica toast live quando scatta un nuovo match in tempo reale anche fuori da MatchModal
   useEffect(() => {
@@ -990,14 +1001,24 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSwitchingProfile(true)}
-              title="Cambia profilo"
+              title={
+                onlineUsers.includes(activeUser === 'eusebia' ? 'claudio' : 'eusebia')
+                  ? `${activeUser === 'eusebia' ? USER_A : USER_B} online adesso · Cambia profilo`
+                  : `${activeUser === 'eusebia' ? USER_A : USER_B} offline · Cambia profilo`
+              }
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition hover:brightness-110 ${
                 activeUser === 'eusebia'
                   ? 'border-amber-400/40 bg-amber-400/15 text-amber-200'
                   : 'border-sky-400/40 bg-sky-500/15 text-sky-200'
               }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  onlineUsers.includes(activeUser === 'eusebia' ? 'claudio' : 'eusebia')
+                    ? 'animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]'
+                    : 'bg-zinc-500'
+                }`}
+              />
               {activeName}
             </button>
             <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 sm:inline-flex">

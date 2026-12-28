@@ -243,3 +243,40 @@ export async function clearSwipesByModeCloud(mode) {
   const { error } = await supabase.from('swipes').delete().eq('mode', mode);
   if (error) console.warn('Swipes cloud clear skipped:', error.message);
 }
+
+/**
+ * Presence in tempo reale per mostrare il pallino verde quando l'altro ha l'app aperta.
+ * Zero modifiche al database.
+ */
+export function connectPresence(userId, onOnlineUsers) {
+  const creds = getSupabaseCredentials();
+  if (!creds || !supabase || !userId) {
+    onOnlineUsers?.([]);
+    return () => {};
+  }
+
+  let cancelled = false;
+  const channel = supabase
+    .channel('cinematch-presence', {
+      config: { presence: { key: userId } },
+    })
+    .on('presence', { event: 'sync' }, () => {
+      if (cancelled) return;
+      const state = channel.presenceState();
+      onOnlineUsers?.(Object.keys(state || {}));
+    })
+    .subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        try {
+          await channel.track({ user_id: userId, online_at: new Date().toISOString() });
+        } catch {
+          // Presence opzionale
+        }
+      }
+    });
+
+  return () => {
+    cancelled = true;
+    supabase?.removeChannel(channel);
+  };
+}
