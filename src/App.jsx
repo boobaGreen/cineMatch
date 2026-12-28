@@ -254,7 +254,9 @@ export default function App() {
         !merged.watched_eusebia &&
         !merged.watchlist &&
         !merged.note &&
+        !merged.note_eusebia &&
         !merged.diary_comment &&
+        !merged.diary_comment_eusebia &&
         !merged.rating_claudio &&
         !merged.rating_eusebia;
 
@@ -647,15 +649,15 @@ export default function App() {
           personal_comment: it.diary_comment || '',
         });
       }
-      if (it.watched_eusebia || it.rating_eusebia > 0) {
+      if (it.watched_eusebia || it.rating_eusebia > 0 || it.note_eusebia || it.diary_comment_eusebia) {
         userMovies.push({
           legacy_user_id: 'eusebia',
           tmdb_id: it.tmdb_id,
           media_type: it.media_type,
           watched: Boolean(it.watched_eusebia),
           rating: it.rating_eusebia > 0 ? it.rating_eusebia : null,
-          personal_note: '',
-          personal_comment: '',
+          personal_note: it.note_eusebia || '',
+          personal_comment: it.diary_comment_eusebia || '',
         });
       }
       roomItems.push({
@@ -1002,6 +1004,7 @@ export default function App() {
 
         {activeTab === 'watchlist' && (
           <WatchlistTab
+            activeUser={activeUser}
             wlType={wlType}
             setWlType={setWlType}
             wlSort={wlSort}

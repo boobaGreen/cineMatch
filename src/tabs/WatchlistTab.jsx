@@ -5,6 +5,7 @@ import Poster from '../components/Poster.jsx';
 import { getWatchBadge } from '../components/MediaCard.jsx';
 
 export default function WatchlistTab({
+  activeUser,
   wlType,
   setWlType,
   wlSort,
@@ -154,16 +155,37 @@ export default function WatchlistTab({
                     </button>
                   </div>
 
-                  <textarea
-                    rows={2}
-                    defaultValue={item.note}
-                    onBlur={(e) => {
-                      const val = e.target.value.trim();
-                      if (val !== item.note) onUpdateField(item, { note: val }, 'Nota salvata');
-                    }}
-                    placeholder="Nota condivisa prima di vederlo (es. Lo guardiamo domenica…)"
-                    className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-amber-400/50"
-                  />
+                  <div className="grid gap-1.5">
+                    {(activeUser === 'eusebia'
+                      ? [
+                          { id: 'eusebia', name: USER_B, field: 'note_eusebia', val: item.note_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
+                          { id: 'claudio', name: USER_A, field: 'note', val: item.note || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
+                        ]
+                      : [
+                          { id: 'claudio', name: USER_A, field: 'note', val: item.note || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
+                          { id: 'eusebia', name: USER_B, field: 'note_eusebia', val: item.note_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
+                        ]
+                    ).map((n) => (
+                      <div key={n.id} className="space-y-0.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-400">
+                          <span className={`h-1.5 w-1.5 rounded-full ${n.dot}`} />
+                          Nota {n.name}
+                        </span>
+                        <textarea
+                          rows={1}
+                          defaultValue={n.val}
+                          onBlur={(e) => {
+                            const val = e.target.value.trim();
+                            if (val !== n.val) {
+                              onUpdateField(item, { [n.field]: val }, `Nota di ${n.name} salvata`);
+                            }
+                          }}
+                          placeholder={`Prima di vederlo (${n.name})…`}
+                          className={`w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none ${n.border}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
 
                   <div className="mt-auto grid grid-cols-2 gap-1.5">
                     <button

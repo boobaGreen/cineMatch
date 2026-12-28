@@ -203,22 +203,37 @@ export default function DiaryTab({
                     />
                   </label>
 
-                  <textarea
-                    rows={2}
-                    defaultValue={item.diary_comment}
-                    onBlur={(e) => {
-                      const val = e.target.value.trim();
-                      if (val !== item.diary_comment) {
-                        onUpdateField(item, { diary_comment: val }, 'Commento salvato');
-                      }
-                    }}
-                    placeholder={
-                      isBoth
-                        ? 'Commento / ricordo condiviso dopo la visione…'
-                        : 'Commento dopo la visione (es. te lo consiglio…)…'
-                    }
-                    className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-amber-400/50"
-                  />
+                  <div className="grid gap-1.5">
+                    {(activeUser === 'eusebia'
+                      ? [
+                          { id: 'eusebia', name: USER_B, field: 'diary_comment_eusebia', val: item.diary_comment_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
+                          { id: 'claudio', name: USER_A, field: 'diary_comment', val: item.diary_comment || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
+                        ]
+                      : [
+                          { id: 'claudio', name: USER_A, field: 'diary_comment', val: item.diary_comment || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
+                          { id: 'eusebia', name: USER_B, field: 'diary_comment_eusebia', val: item.diary_comment_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
+                        ]
+                    ).map((cItem) => (
+                      <div key={cItem.id} className="space-y-0.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-400">
+                          <span className={`h-1.5 w-1.5 rounded-full ${cItem.dot}`} />
+                          Commento {cItem.name}
+                        </span>
+                        <textarea
+                          rows={1}
+                          defaultValue={cItem.val}
+                          onBlur={(e) => {
+                            const val = e.target.value.trim();
+                            if (val !== cItem.val) {
+                              onUpdateField(item, { [cItem.field]: val }, `Commento di ${cItem.name} salvato`);
+                            }
+                          }}
+                          placeholder={`Dopo la visione (${cItem.name})…`}
+                          className={`w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none ${cItem.border}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </article>
             );

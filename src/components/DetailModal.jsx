@@ -21,15 +21,19 @@ export default function DetailModal({
   const [details, setDetails] = useState(item);
   const [extras, setExtras] = useState({ providers: [], rentProviders: [], providersLink: null, trailerKey: null });
   const [showTrailer, setShowTrailer] = useState(false);
-  const [note, setNote] = useState(saved?.note || '');
-  const [comment, setComment] = useState(saved?.diary_comment || '');
+  const [noteClaudio, setNoteClaudio] = useState(saved?.note || '');
+  const [noteEusebia, setNoteEusebia] = useState(saved?.note_eusebia || '');
+  const [commentClaudio, setCommentClaudio] = useState(saved?.diary_comment || '');
+  const [commentEusebia, setCommentEusebia] = useState(saved?.diary_comment_eusebia || '');
 
   useEffect(() => {
     setDetails(item);
     setExtras({ providers: [], rentProviders: [], providersLink: null, trailerKey: null });
     setShowTrailer(false);
-    setNote(saved?.note || '');
-    setComment(saved?.diary_comment || '');
+    setNoteClaudio(saved?.note || '');
+    setNoteEusebia(saved?.note_eusebia || '');
+    setCommentClaudio(saved?.diary_comment || '');
+    setCommentEusebia(saved?.diary_comment_eusebia || '');
     if (!item) return;
 
     let cancelled = false;
@@ -296,19 +300,32 @@ export default function DetailModal({
             </button>
           </div>
 
-          {/* Nota prima della visione */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-400">
-              Nota prima di vederlo <span className="font-normal text-zinc-500">· condivisa</span>
-            </label>
-            <textarea
-              rows={2}
-              value={note}
-              onChange={(ev) => setNote(ev.target.value)}
-              onBlur={() => onUpdateField(details || item, { note: note.trim() }, 'Nota salvata')}
-              placeholder="Es. Me l’ha consigliato lei, lo guardiamo domenica…"
-              className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50"
-            />
+          {/* Note personali prima della visione (separate per Claudio ed Eusebia) */}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(activeUser === 'eusebia'
+              ? [
+                  { id: 'eusebia', name: USER_B, isMe: true, val: noteEusebia, set: setNoteEusebia, field: 'note_eusebia', border: 'focus:border-orange-400/60' },
+                  { id: 'claudio', name: USER_A, isMe: false, val: noteClaudio, set: setNoteClaudio, field: 'note', border: 'focus:border-sky-400/60' },
+                ]
+              : [
+                  { id: 'claudio', name: USER_A, isMe: true, val: noteClaudio, set: setNoteClaudio, field: 'note', border: 'focus:border-sky-400/60' },
+                  { id: 'eusebia', name: USER_B, isMe: false, val: noteEusebia, set: setNoteEusebia, field: 'note_eusebia', border: 'focus:border-orange-400/60' },
+                ]
+            ).map((n) => (
+              <div key={n.id}>
+                <label className="mb-1 block text-xs font-semibold text-zinc-400">
+                  Nota {n.name} {n.isMe && <span className="font-normal text-zinc-500">(tu)</span>}
+                </label>
+                <textarea
+                  rows={2}
+                  value={n.val}
+                  onChange={(ev) => n.set(ev.target.value)}
+                  onBlur={() => onUpdateField(details || item, { [n.field]: n.val.trim() }, `Nota di ${n.name} salvata`)}
+                  placeholder={`Prima di vederlo (${n.name})…`}
+                  className={`w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-zinc-100 outline-none transition placeholder:text-zinc-500 ${n.border}`}
+                />
+              </div>
+            ))}
           </div>
 
           {/* Doppio voto & diario se visto da almeno uno */}
@@ -343,20 +360,37 @@ export default function DetailModal({
                   </>
                 )}
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-zinc-400">
-                  Commento dopo la visione <span className="font-normal text-zinc-500">· condiviso</span>
-                </label>
-                <textarea
-                  rows={2}
-                  value={comment}
-                  onChange={(ev) => setComment(ev.target.value)}
-                  onBlur={() =>
-                    onUpdateField(details || item, { diary_comment: comment.trim() }, 'Commento salvato')
-                  }
-                  placeholder="Es. Bellissimo finale, serata perfetta sul divano…"
-                  className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50"
-                />
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(activeUser === 'eusebia'
+                  ? [
+                      { id: 'eusebia', name: USER_B, isMe: true, val: commentEusebia, set: setCommentEusebia, field: 'diary_comment_eusebia', border: 'focus:border-orange-400/60' },
+                      { id: 'claudio', name: USER_A, isMe: false, val: commentClaudio, set: setCommentClaudio, field: 'diary_comment', border: 'focus:border-sky-400/60' },
+                    ]
+                  : [
+                      { id: 'claudio', name: USER_A, isMe: true, val: commentClaudio, set: setCommentClaudio, field: 'diary_comment', border: 'focus:border-sky-400/60' },
+                      { id: 'eusebia', name: USER_B, isMe: false, val: commentEusebia, set: setCommentEusebia, field: 'diary_comment_eusebia', border: 'focus:border-orange-400/60' },
+                    ]
+                ).map((cItem) => (
+                  <div key={cItem.id}>
+                    <label className="mb-1 block text-xs font-semibold text-zinc-400">
+                      Commento {cItem.name} {cItem.isMe && <span className="font-normal text-zinc-500">(tu)</span>}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={cItem.val}
+                      onChange={(ev) => cItem.set(ev.target.value)}
+                      onBlur={() =>
+                        onUpdateField(
+                          details || item,
+                          { [cItem.field]: cItem.val.trim() },
+                          `Commento di ${cItem.name} salvato`
+                        )
+                      }
+                      placeholder={`Dopo la visione (${cItem.name})…`}
+                      className={`w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-zinc-100 outline-none transition placeholder:text-zinc-500 ${cItem.border}`}
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           )}

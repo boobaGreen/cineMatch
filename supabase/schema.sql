@@ -11,15 +11,19 @@ create table if not exists public.items (
   watched_eusebia boolean not null default false,
   watchlist boolean not null default false,
   note text not null default '',
+  note_eusebia text not null default '',
   rating_claudio integer not null default 0,
   rating_eusebia integer not null default 0,
   diary_comment text not null default '',
+  diary_comment_eusebia text not null default '',
   watched_at bigint,
   updated_at bigint not null default (extract(epoch from now()) * 1000)::bigint
 );
 
 -- Aggiornamento sicuro se `items` esiste già:
 alter table public.items add column if not exists watched_at bigint;
+alter table public.items add column if not exists note_eusebia text not null default '';
+alter table public.items add column if not exists diary_comment_eusebia text not null default '';
 
 -- Abilita Row Level Security con accesso pubblico per app personale privata
 alter table public.items enable row level security;
