@@ -194,7 +194,7 @@ export default function SettingsModal({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="text-xs font-bold uppercase tracking-wider text-red-300">
-              Pulizia dati ({counts.total} titoli)
+              Pulizia dati ({counts.total} {counts.total === 1 ? 'titolo' : 'titoli'})
             </div>
           </div>
 

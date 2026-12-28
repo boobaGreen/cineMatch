@@ -87,8 +87,10 @@ export default function DetailModal({
           <X className="h-4 w-4" />
         </button>
 
-        <div className="min-h-[260px] bg-[#0e1017] md:min-h-full">
-          <Poster item={details || item} />
+        <div className="flex items-center justify-center bg-[#0e1017] md:sticky md:top-0">
+          <div className="aspect-[2/3] w-full max-w-[260px] md:max-w-none">
+            <Poster item={details || item} />
+          </div>
         </div>
 
         <div className="flex flex-col gap-4 p-6">
@@ -238,15 +240,17 @@ export default function DetailModal({
             </button>
           </div>
 
-          {/* Nota libera */}
+          {/* Nota prima della visione */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-zinc-400">Nota condivisa</label>
+            <label className="mb-1.5 block text-xs font-semibold text-zinc-400">
+              Nota prima di vederlo <span className="font-normal text-zinc-500">· condivisa</span>
+            </label>
             <textarea
               rows={2}
               value={note}
               onChange={(ev) => setNote(ev.target.value)}
               onBlur={() => onUpdateField(details || item, { note: note.trim() }, 'Nota salvata')}
-              placeholder="Es. Me l’ha consigliato lei, lo guardiamo venerdì…"
+              placeholder="Es. Me l’ha consigliato lei, lo guardiamo domenica…"
               className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50"
             />
           </div>
@@ -285,16 +289,16 @@ export default function DetailModal({
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-zinc-400">
-                  Ricordo della serata
+                  Commento dopo la visione <span className="font-normal text-zinc-500">· condiviso</span>
                 </label>
                 <textarea
                   rows={2}
                   value={comment}
                   onChange={(ev) => setComment(ev.target.value)}
                   onBlur={() =>
-                    onUpdateField(details || item, { diary_comment: comment.trim() }, 'Ricordo salvato')
+                    onUpdateField(details || item, { diary_comment: comment.trim() }, 'Commento salvato')
                   }
-                  placeholder="Una frasetta per ricordare com’è andata…"
+                  placeholder="Es. Bellissimo finale, serata perfetta sul divano…"
                   className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50"
                 />
               </div>

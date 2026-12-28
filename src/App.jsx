@@ -1040,7 +1040,7 @@ export default function App() {
                             const val = e.target.value.trim();
                             if (val !== item.note) upsert(item, { note: val }, 'Nota salvata');
                           }}
-                          placeholder="Aggiungi una nota (es. Lo guardiamo domenica…)"
+                          placeholder="Nota condivisa prima di vederlo (es. Lo guardiamo domenica…)"
                           className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-amber-400/50"
                         />
 
@@ -1250,11 +1250,13 @@ export default function App() {
                           onBlur={(e) => {
                             const val = e.target.value.trim();
                             if (val !== item.diary_comment) {
-                              upsert(item, { diary_comment: val }, 'Ricordo salvato');
+                              upsert(item, { diary_comment: val }, 'Commento salvato');
                             }
                           }}
                           placeholder={
-                            isBoth ? 'Frasetta ricordo della serata insieme…' : 'Aggiungi un commento…'
+                            isBoth
+                              ? 'Commento / ricordo condiviso dopo la visione…'
+                              : 'Commento dopo la visione (es. te lo consiglio…)…'
                           }
                           className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-amber-400/50"
                         />
