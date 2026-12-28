@@ -205,12 +205,11 @@ export default function App() {
 
     missing.forEach((it) => hydratedRef.current.add(itemKey(it.media_type, it.tmdb_id)));
 
-    let cancelled = false;
-    (async () => {
-      for (const it of missing.slice(0, 12)) {
+    Promise.all(
+      missing.slice(0, 12).map(async (it) => {
         try {
           const full = await getDetails(it.media_type, it.tmdb_id);
-          if (!cancelled && full?.poster_path) {
+          if (full?.poster_path) {
             upsert(it, {
               poster_path: full.poster_path,
               year: full.year || it.year,
@@ -219,12 +218,8 @@ export default function App() {
         } catch {
           // ignora singolo fallimento
         }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
+      })
+    );
   }, [dataSource, items, upsert]);
 
   useEffect(() => {
