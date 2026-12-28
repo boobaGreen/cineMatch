@@ -43,6 +43,7 @@ import OnboardingModal from './components/OnboardingModal.jsx';
 const PROFILE_KEY = 'cinematch_active_profile';
 const AUTH_KEY = 'cinematch_auth_ok';
 const ONBOARDING_KEY = 'cinematch_onboarding_done';
+const REQUIRE_PASSWORD = false; // Imposta true per riattivare la password "cinema"
 
 export default function App() {
   const [activeUser, setActiveUser] = useState(
@@ -516,11 +517,11 @@ export default function App() {
 
   const activeName = activeUser === 'eusebia' ? USER_B : USER_A;
 
-  if (!isUnlocked || !activeUser || switchingProfile) {
+  if ((REQUIRE_PASSWORD && !isUnlocked) || !activeUser || switchingProfile) {
     return (
       <ProfileGate
         onLogin={handleLogin}
-        requirePassword={!isUnlocked}
+        requirePassword={REQUIRE_PASSWORD && !isUnlocked}
         initialProfile={activeUser || 'claudio'}
       />
     );
