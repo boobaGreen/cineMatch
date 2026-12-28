@@ -38,9 +38,11 @@ import DetailModal from './components/DetailModal.jsx';
 import PickerModal from './components/PickerModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import ProfileGate from './components/ProfileGate.jsx';
+import OnboardingModal from './components/OnboardingModal.jsx';
 
 const PROFILE_KEY = 'cinematch_active_profile';
 const AUTH_KEY = 'cinematch_auth_ok';
+const ONBOARDING_KEY = 'cinematch_onboarding_done';
 
 export default function App() {
   const [activeUser, setActiveUser] = useState(
@@ -75,6 +77,8 @@ export default function App() {
   const [detailItem, setDetailItem] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
   const [toast, setToast] = useState(null);
 
   const toastTimer = useRef(null);
@@ -143,10 +147,24 @@ export default function App() {
       if (detailItem) setDetailItem(null);
       else if (pickerOpen) setPickerOpen(false);
       else if (settingsOpen) setSettingsOpen(false);
+      else if (onboardingOpen) {
+        localStorage.setItem(ONBOARDING_KEY, '1');
+        setOnboardingOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [detailItem, pickerOpen, settingsOpen]);
+  }, [detailItem, pickerOpen, settingsOpen, onboardingOpen]);
+
+  // Cattura evento nativo PWA Install (Android/Chrome)
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
 
   // Upsert helper
   const upsert = useCallback(
@@ -354,7 +372,26 @@ export default function App() {
     setActiveUser(profileId);
     setIsUnlocked(true);
     setSwitchingProfile(false);
-    showToast(`Ciao ${profileId === 'eusebia' ? USER_B : USER_A}! 🍿`);
+    if (localStorage.getItem(ONBOARDING_KEY) !== '1') {
+      setOnboardingOpen(true);
+    } else {
+      showToast(`Ciao ${profileId === 'eusebia' ? USER_B : USER_A}! 🍿`);
+    }
+  };
+
+  const handleCloseOnboarding = () => {
+    localStorage.setItem(ONBOARDING_KEY, '1');
+    setOnboardingOpen(false);
+  };
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    try {
+      await installPrompt.userChoice;
+    } finally {
+      setInstallPrompt(null);
+    }
   };
 
   const handleLogout = () => {
@@ -1327,6 +1364,7 @@ export default function App() {
           watched: stats.watchedCount,
         }}
         onClose={() => setSettingsOpen(false)}
+        onOpenGuide={() => setOnboardingOpen(true)}
         onSwitchProfile={() => setSwitchingProfile(true)}
         onLogout={handleLogout}
         onExport={handleExport}
@@ -1334,6 +1372,13 @@ export default function App() {
         onClearWatchlist={handleClearWatchlist}
         onClearDiary={handleClearDiary}
         onClearAll={handleClearAll}
+      />
+
+      <OnboardingModal
+        open={onboardingOpen}
+        installPrompt={installPrompt}
+        onInstall={handleInstallPwa}
+        onClose={handleCloseOnboarding}
       />
 
       {/* Toast */}

@@ -8,6 +8,7 @@ import {
   HardDrive,
   LogOut,
   AlertTriangle,
+  HelpCircle,
 } from 'lucide-react';
 
 export default function SettingsModal({
@@ -17,6 +18,7 @@ export default function SettingsModal({
   syncStatus,
   counts = { total: 0, watchlist: 0, watched: 0 },
   onClose,
+  onOpenGuide,
   onSwitchProfile,
   onLogout,
   onExport,
@@ -142,6 +144,17 @@ export default function SettingsModal({
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.1]"
             >
               Cambia profilo
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetConfirm();
+                onClose();
+                onOpenGuide();
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/20"
+            >
+              <HelpCircle className="h-3.5 w-3.5" /> Guida rapida &amp; Installa
             </button>
             <button
               type="button"
