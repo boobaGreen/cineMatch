@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0c10" />
+  <title>CineMatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=2" />
+</head>
+<body>
+  <div class="ambient-glow ambient-glow--gold" aria-hidden="true"></div>
+  <div class="ambient-glow ambient-glow--blue" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar__inner">
+      <button class="brand" id="brandHomeBtn" type="button" aria-label="Torna a Per Voi">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+            <path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"></path>
+          </svg>
+        </span>
+        <span class="brand__text">
+          <span class="brand__title">CineMatch</span>
+          <span class="brand__sub">Claudio &amp; Eusebia</span>
+        </span>
+      </button>
+
+      <!-- Desktop nav -->
+      <nav class="desktop-nav" aria-label="Navigazione principale">
+        <button class="nav-tab is-active" data-tab="home" type="button">Per Voi</button>
+        <button class="nav-tab" data-tab="explore" type="button">Esplora &amp; Cerca</button>
+        <button class="nav-tab" data-tab="watchlist" type="button">
+          In Programma
+          <span class="nav-count" id="navWatchlistCountDesktop">0</span>
+        </button>
+        <button class="nav-tab" data-tab="diary" type="button">
+          Visti &amp; Diario
+          <span class="nav-count" id="navDiaryCountDesktop">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar__actions">
+        <span class="sync-pill" id="syncStatusPill" title="Stato sincronizzazione">
+          <span class="sync-pill__dot"></span>
+          <span class="sync-pill__label" id="syncStatusLabel">Locale</span>
+        </span>
+        <button class="icon-btn" id="openSettingsBtn" type="button" title="Impostazioni TMDB &amp; Firebase" aria-label="Apri impostazioni">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Optional demo notice -->
+    <div class="setup-banner" id="setupBanner" hidden>
+      <div class="setup-banner__text">
+        <strong>Modalità anteprima attiva:</strong> stai esplorando il catalogo locale di esempio. Aggiungi la tua chiave gratuita TMDB nelle impostazioni per avere trame, locandine HD e consigli infiniti in italiano.
+      </div>
+      <div class="setup-banner__actions">
+        <button class="btn btn--gold btn--sm" id="bannerConfigBtn" type="button">Configura TMDB</button>
+        <button class="btn btn--ghost btn--sm" id="bannerDismissBtn" type="button" aria-label="Chiudi avviso">Nascondi</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: PER VOI -->
+    <section class="tab-panel is-active" id="tab-home" data-panel="home">
+      <div class="hero-card">
+        <div class="hero-card__content">
+          <span class="hero-card__eyebrow">Serata cinema</span>
+          <h1 class="hero-card__title">Cosa guardiamo stasera?</h1>
+          <p class="hero-card__desc" id="heroSubtitle">
+            Sfoglia i consigli pensati per voi due oppure lascia decidere alla sorte tra i titoli in programma.
+          </p>
+          <div class="hero-card__actions">
+            <button class="btn btn--gold btn--lg" id="spinPickerBtn" type="button">
+              <span aria-hidden="true">🎲</span>
+              <span>Pesca a sorte!</span>
+            </button>
+            <button class="btn btn--secondary btn--lg" id="goExploreBtn" type="button">Cerca un titolo</button>
+          </div>
+        </div>
+        <div class="hero-stats" id="heroStats">
+          <div class="stat-box">
+            <span class="stat-box__val" id="statWatchlist">0</span>
+            <span class="stat-box__lbl">In programma</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box__val" id="statBoth">0</span>
+            <span class="stat-box__lbl">Visti insieme</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box__val" id="statOne">0</span>
+            <span class="stat-box__lbl">Visto da uno</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Consigliati -->
+      <section class="section">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title">Consigliati in base ai vostri gusti</h2>
+            <p class="section__sub" id="recsSourceLabel">Generati dai titoli che avete segnato come visti o in programma</p>
+          </div>
+          <button class="btn btn--ghost btn--sm" id="refreshRecsBtn" type="button">↻ Aggiorna</button>
+        </div>
+        <div class="poster-rail" id="recsRail"></div>
+      </section>
+
+      <!-- Pronti per stasera -->
+      <section class="section">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title">Pronti per stasera</h2>
+            <p class="section__sub">I titoli già approvati nella vostra lista In programma</p>
+          </div>
+          <button class="btn btn--ghost btn--sm" id="seeAllWatchlistBtn" type="button">Vedi tutti →</button>
+        </div>
+        <div class="poster-grid" id="tonightGrid"></div>
+      </section>
+    </section>
+
+    <!-- TAB 2: ESPLORA & CERCA -->
+    <section class="tab-panel" id="tab-explore" data-panel="explore">
+      <div class="section__head section__head--stack">
+        <div>
+          <h1 class="page-title">Esplora &amp; Cerca</h1>
+          <p class="section__sub">Cerca film e serie TV in un'unica barra oppure scegli un mood per lasciarti ispirare.</p>
+        </div>
+      </div>
+
+      <div class="search-bar-wrap">
+        <div class="search-input-box">
+          <svg class="search-input-box__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Cerca un film o una serie TV (es. Amélie, Severance, Sorrentino)..."
+            autocomplete="off"
+          />
+          <button class="search-clear" id="clearSearchBtn" type="button" hidden aria-label="Pulisci ricerca">✕</button>
+        </div>
+
+        <label class="filter-switch" for="hideBothToggle">
+          <input type="checkbox" id="hideBothToggle" />
+          <span class="filter-switch__track">
+            <span class="filter-switch__thumb"></span>
+          </span>
+          <span class="filter-switch__label">Nascondi già visti da entrambi</span>
+        </label>
+      </div>
+
+      <div class="mood-bar" id="moodBar" role="group" aria-label="Filtri per mood">
+        <button class="mood-chip is-active" data-mood="trending" type="button">🔥 Tendenze</button>
+        <button class="mood-chip" data-mood="leggero" type="button">☀️ Leggero</button>
+        <button class="mood-chip" data-mood="thriller" type="button">🕵️ Thriller</button>
+        <button class="mood-chip" data-mood="francese" type="button">🇫🇷 Francese</button>
+        <button class="mood-chip" data-mood="drammatico" type="button">🎭 Drammatico</button>
+        <button class="mood-chip" data-mood="corto" type="button">⏱️ Sotto 1h40m</button>
+        <button class="mood-chip" data-mood="scifi" type="button">🚀 Sci-Fi</button>
+        <button class="mood-chip" data-mood="serie" type="button">📺 Serie TV</button>
+      </div>
+
+      <div class="results-meta" id="exploreMeta"></div>
+      <div class="poster-grid" id="exploreGrid"></div>
+    </section>
+
+    <!-- TAB 3: IN PROGRAMMA -->
+    <section class="tab-panel" id="tab-watchlist" data-panel="watchlist">
+      <div class="section__head section__head--row-wrap">
+        <div>
+          <h1 class="page-title">In Programma</h1>
+          <p class="section__sub">La vostra watchlist condivisa, con note libere per ricordarvi perché l'avete salvato.</p>
+        </div>
+        <button class="btn btn--gold btn--sm" id="watchlistSpinBtn" type="button">🎲 Pesca a sorte!</button>
+      </div>
+
+      <div class="segmented" role="tablist" aria-label="Filtra watchlist">
+        <button class="segmented__btn is-active" data-watchlist-type="movie" role="tab" type="button">
+          Film <span class="segmented__count" id="wlMovieCount">0</span>
+        </button>
+        <button class="segmented__btn" data-watchlist-type="tv" role="tab" type="button">
+          Serie TV <span class="segmented__count" id="wlTvCount">0</span>
+        </button>
+      </div>
+
+      <div class="watchlist-list" id="watchlistContainer"></div>
+    </section>
+
+    <!-- TAB 4: VISTI & DIARIO -->
+    <section class="tab-panel" id="tab-diary" data-panel="diary">
+      <div class="section__head section__head--stack">
+        <div>
+          <h1 class="page-title">Visti &amp; Diario</h1>
+          <p class="section__sub">L'archivio di ciò che avete visto insieme o da soli, con doppio voto a stelline e ricordo della serata.</p>
+        </div>
+      </div>
+
+      <div class="mood-bar" id="diaryFilterBar" role="group" aria-label="Filtra visti">
+        <button class="mood-chip is-active" data-diary-filter="all" type="button">Tutti</button>
+        <button class="mood-chip" data-diary-filter="both" type="button">🟢 Visti insieme</button>
+        <button class="mood-chip" data-diary-filter="claudio" type="button">🔵 Solo Claudio</button>
+        <button class="mood-chip" data-diary-filter="eusebia" type="button">🔵 Solo Eusebia</button>
+      </div>
+
+      <div class="diary-list" id="diaryContainer"></div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="bottom-nav" aria-label="Navigazione mobile">
+    <button class="bottom-nav__item is-active" data-tab="home" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"></path>
+      </svg>
+      <span>Per Voi</span>
+    </button>
+    <button class="bottom-nav__item" data-tab="explore" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <span>Esplora</span>
+    </button>
+    <button class="bottom-nav__item" data-tab="watchlist" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span>Programma</span>
+      <span class="bottom-nav__badge" id="navWatchlistCountMobile" hidden>0</span>
+    </button>
+    <button class="bottom-nav__item" data-tab="diary" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+      </svg>
+      <span>Diario</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: Detail -->
+  <div class="modal-backdrop" id="detailModal" hidden>
+    <div class="modal modal--detail" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <button class="modal__close" data-close-modal="detailModal" type="button" aria-label="Chiudi scheda">✕</button>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Pesca a sorte -->
+  <div class="modal-backdrop" id="pickerModal" hidden>
+    <div class="modal modal--picker" role="dialog" aria-modal="true" aria-labelledby="pickerHeading">
+      <button class="modal__close" data-close-modal="pickerModal" type="button" aria-label="Chiudi estrazione">✕</button>
+      <div class="picker">
+        <span class="hero-card__eyebrow">Estrazione casuale</span>
+        <h2 class="picker__title" id="pickerHeading">Pesca a sorte!</h2>
+        <div class="picker__filter" id="pickerFilter">
+          <button class="mood-chip is-active" data-picker-scope="all" type="button">Tutti</button>
+          <button class="mood-chip" data-picker-scope="movie" type="button">Solo Film</button>
+          <button class="mood-chip" data-picker-scope="tv" type="button">Solo Serie TV</button>
+        </div>
+        <div class="picker__stage" id="pickerStage">
+          <div class="picker__card" id="pickerCard"></div>
+        </div>
+        <p class="picker__status" id="pickerStatus">Pronto a decidere per voi…</p>
+        <div class="picker__actions">
+          <button class="btn btn--gold" id="pickerRespinBtn" type="button">🎲 Ripesca</button>
+          <button class="btn btn--secondary" id="pickerOpenDetailBtn" type="button" hidden>Apri scheda</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal modal--settings" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+      <button class="modal__close" data-close-modal="settingsModal" type="button" aria-label="Chiudi impostazioni">✕</button>
+      <h2 class="modal__title" id="settingsHeading">Impostazioni &amp; Sincronizzazione</h2>
+      <p class="modal__sub">Tutto funziona già in locale. Aggiungi le chiavi gratuite qui sotto per collegare il catalogo live di TMDB e la sincronizzazione in tempo reale tra i vostri dispositivi con Firebase Firestore.</p>
+
+      <form id="settingsForm" class="settings-form">
+        <div class="form-group">
+          <label class="form-label" for="tmdbKeyInput">TMDB API Key (v3)</label>
+          <input type="text" id="tmdbKeyInput" class="form-input" placeholder="Es. a1b2c3d4e5f6..." autocomplete="off" />
+          <p class="form-hint">Gratuita su <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org → Impostazioni → API</a>.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="firebaseConfigInput">Firebase Config (JSON opzionale)</label>
+          <textarea id="firebaseConfigInput" class="form-textarea" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+          <p class="form-hint">Se compilato, salva automaticamente nella raccolta <code>items</code> di Firestore in tempo reale.</p>
+        </div>
+
+        <div class="settings-form__actions">
+          <button type="submit" class="btn btn--gold">Salva impostazioni</button>
+          <button type="button" class="btn btn--ghost" id="clearKeysBtn">Rimuovi chiavi</button>
+        </div>
+      </form>
+
+      <hr class="divider" />
+
+      <div class="backup-section">
+        <h3 class="backup-section__title">Backup &amp; Dati locali</h3>
+        <div class="backup-section__actions">
+          <button type="button" class="btn btn--secondary btn--sm" id="exportDataBtn">Esporta JSON</button>
+          <label class="btn btn--secondary btn--sm file-btn">
+            Importa JSON
+            <input type="file" id="importDataInput" accept="application/json" hidden />
+          </label>
+          <button type="button" class="btn btn--danger btn--sm" id="resetDemoBtn">Ripristina esempi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="config.js"></script>
+  <script src="seed-data.js"></script>
+  <script src="store.js"></script>
+  <script src="tmdb.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
