@@ -137,11 +137,33 @@ export async function searchMulti(query, page = 1) {
           : [],
       source: 'local',
       matchedPerson: null,
+      fallbackLang: null,
       totalPages: 1,
     };
   }
 
-  const rawResults = res.data.results || [];
+  let rawResults = res.data.results || [];
+  let fallbackLang = null;
+  let totalPages = res.data.total_pages || 1;
+
+  // Fallback automatico in inglese (en-US) se in italiano non ci sono risultati utili
+  const hasUsefulIt = rawResults.some(
+    (r) => r.media_type === 'movie' || r.media_type === 'tv' || r.media_type === 'person'
+  );
+  if (!hasUsefulIt && page === 1) {
+    const enRes = await tmdbFetch('/search/multi', {
+      query: q,
+      include_adult: 'false',
+      page: 1,
+      language: 'en-US',
+    }).catch(() => null);
+    if (enRes?.data?.results?.length > 0) {
+      rawResults = enRes.data.results;
+      totalPages = enRes.data.total_pages || 1;
+      fallbackLang = 'en-US';
+    }
+  }
+
   const itemsMap = new Map();
 
   // 1) Titoli diretti (film e serie TV)
@@ -191,7 +213,8 @@ export async function searchMulti(query, page = 1) {
     items: Array.from(itemsMap.values()),
     source: res.mode,
     matchedPerson,
-    totalPages: res.data.total_pages || 1,
+    fallbackLang,
+    totalPages,
   };
 }
 

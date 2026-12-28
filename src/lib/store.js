@@ -21,6 +21,7 @@ export function normalizeItem(raw) {
     rating_claudio: Number(raw.rating_claudio) || 0,
     rating_eusebia: Number(raw.rating_eusebia) || 0,
     diary_comment: typeof raw.diary_comment === 'string' ? raw.diary_comment : '',
+    watched_at: raw.watched_at ? Number(raw.watched_at) : null,
     updated_at: Number(raw.updated_at) || Date.now(),
   };
 }
@@ -120,7 +121,16 @@ export async function persistItemCloud(item) {
   const { error } = await supabase
     .from('items')
     .upsert(row, { onConflict: 'id' });
-  if (error) throw error;
+  if (error) {
+    // Fallback silenzioso se la colonna `watched_at` non è ancora stata aggiunta su Supabase
+    if (String(error.message || '').includes('watched_at')) {
+      const { watched_at: _omit, ...legacyRow } = row;
+      const retry = await supabase.from('items').upsert(legacyRow, { onConflict: 'id' });
+      if (retry.error) throw retry.error;
+      return;
+    }
+    throw error;
+  }
 }
 
 export async function clearAllCloud() {
