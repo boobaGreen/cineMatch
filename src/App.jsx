@@ -1026,18 +1026,12 @@ export default function App() {
                 </span>
               );
             })()}
-            <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 sm:inline-flex">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  syncStatus.mode === 'cloud'
-                    ? 'bg-emerald-400'
-                    : syncStatus.mode === 'error'
-                    ? 'bg-red-400'
-                    : 'bg-amber-400'
-                }`}
-              />
-              {syncStatus.label}
-            </span>
+            {syncStatus.mode === 'error' && (
+              <span className="hidden items-center gap-1.5 rounded-full border border-red-400/35 bg-red-500/15 px-2.5 py-1 text-[11px] font-semibold text-red-200 sm:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+                {syncStatus.label}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
