@@ -19,14 +19,12 @@ import {
   normalizeItem,
   persistItemCloud,
   saveLocalItems,
-  setFirebaseConfig,
 } from './lib/store.js';
 import {
   discoverByMood,
   getDetails,
   getRecommendations,
   searchMulti,
-  setApiKey,
 } from './lib/tmdb.js';
 import MediaCard, { getWatchBadge } from './components/MediaCard.jsx';
 import Poster from './components/Poster.jsx';
@@ -1009,9 +1007,9 @@ export default function App() {
 
       <SettingsModal
         open={settingsOpen}
+        dataSource={dataSource}
+        syncStatus={syncStatus}
         onClose={() => setSettingsOpen(false)}
-        onSaveKeys={handleSaveKeys}
-        onClearKeys={handleClearKeys}
         onExport={handleExport}
         onImport={handleImport}
         onResetDemo={handleResetDemo}
