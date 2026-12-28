@@ -45,6 +45,7 @@ const PROFILE_KEY = 'cinematch_active_profile';
 const AUTH_KEY = 'cinematch_auth_ok';
 const ONBOARDING_KEY = 'cinematch_onboarding_done';
 const REQUIRE_PASSWORD = false; // Imposta true per riattivare la password "cinema"
+const HOME_SYMBOLS = ['🎈', '🪴', '🌱', '☀️', '🎬', '🍿', '📽️', '▶️'];
 
 export default function App() {
   const [activeUser, setActiveUser] = useState(
@@ -82,6 +83,10 @@ export default function App() {
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [toast, setToast] = useState(null);
+  const heroSymbol = useMemo(
+    () => HOME_SYMBOLS[Math.floor(Math.random() * HOME_SYMBOLS.length)],
+    []
+  );
 
   const toastTimer = useRef(null);
   const unsubRef = useRef(() => {});
@@ -683,7 +688,7 @@ export default function App() {
                   Serata cinema
                 </span>
                 <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                  Ciao {activeName}, cosa guardiamo?
+                  Ciao {activeName}, cosa guardiamo? <span className="inline-block" aria-hidden="true">{heroSymbol}</span>
                 </h1>
                 <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
                   Sfoglia i consigli pensati per voi due oppure lascia decidere alla sorte tra i titoli in programma.
