@@ -17,6 +17,7 @@ import { MOODS, USER_A, USER_B } from './data/seed.js';
 import {
   clearAllCloud,
   connectCloud,
+  deleteItemsCloud,
   itemKey,
   loadLocalItems,
   normalizeItem,
@@ -331,8 +332,67 @@ export default function App() {
     reader.readAsText(file);
   };
 
+  const handleClearWatchlist = async () => {
+    const toDelete = [];
+    const next = [];
+    for (const it of items) {
+      if (!it.watchlist) {
+        next.push(it);
+      } else if (it.watched_claudio || it.watched_eusebia) {
+        const updated = { ...it, watchlist: false, note: '', updated_at: Date.now() };
+        next.push(updated);
+        persistItemCloud(updated).catch(console.error);
+      } else {
+        toDelete.push(itemKey(it.media_type, it.tmdb_id));
+      }
+    }
+    saveLocalItems(next);
+    setItems(next);
+    try {
+      await deleteItemsCloud(toDelete);
+      showToast('Lista "In programma" svuotata!');
+    } catch (err) {
+      console.error(err);
+      showToast('Errore pulizia cloud.');
+    }
+    refreshRecs();
+  };
+
+  const handleClearDiary = async () => {
+    const toDelete = [];
+    const next = [];
+    for (const it of items) {
+      if (!it.watched_claudio && !it.watched_eusebia) {
+        next.push(it);
+      } else if (it.watchlist) {
+        const updated = {
+          ...it,
+          watched_claudio: false,
+          watched_eusebia: false,
+          rating_claudio: 0,
+          rating_eusebia: 0,
+          diary_comment: '',
+          updated_at: Date.now(),
+        };
+        next.push(updated);
+        persistItemCloud(updated).catch(console.error);
+      } else {
+        toDelete.push(itemKey(it.media_type, it.tmdb_id));
+      }
+    }
+    saveLocalItems(next);
+    setItems(next);
+    try {
+      await deleteItemsCloud(toDelete);
+      showToast('Sezione "Visti & Diario" azzerata!');
+    } catch (err) {
+      console.error(err);
+      showToast('Errore pulizia cloud.');
+    }
+    refreshRecs();
+  };
+
   const handleClearAll = async () => {
-    if (!window.confirm('Vuoi svuotare completamente tutta la lista (sia locale che cloud)?')) return;
     saveLocalItems([]);
     setItems([]);
     hydratedRef.current.clear();
@@ -1093,11 +1153,18 @@ export default function App() {
         activeUser={activeUser}
         dataSource={dataSource}
         syncStatus={syncStatus}
+        counts={{
+          total: items.length,
+          watchlist: stats.watchlistCount,
+          watched: stats.watchedCount,
+        }}
         onClose={() => setSettingsOpen(false)}
         onSwitchProfile={() => setSwitchingProfile(true)}
         onLogout={handleLogout}
         onExport={handleExport}
         onImport={handleImport}
+        onClearWatchlist={handleClearWatchlist}
+        onClearDiary={handleClearDiary}
         onClearAll={handleClearAll}
       />
 

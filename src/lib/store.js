@@ -128,3 +128,9 @@ export async function clearAllCloud() {
   const { error } = await supabase.from('items').delete().neq('id', '');
   if (error) throw error;
 }
+
+export async function deleteItemsCloud(ids) {
+  if (!supabase || !Array.isArray(ids) || ids.length === 0) return;
+  const { error } = await supabase.from('items').delete().in('id', ids);
+  if (error) throw error;
+}
