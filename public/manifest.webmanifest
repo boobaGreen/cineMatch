@@ -1,0 +1,20 @@
+{
+  "name": "CineMatch — Claudio & Eusebia",
+  "short_name": "CineMatch",
+  "description": "La vostra app condivisa per scegliere, salvare e ricordare film e serie TV insieme.",
+  "lang": "it",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b0c10",
+  "theme_color": "#0b0c10",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
