@@ -80,7 +80,6 @@ export default function DiaryTab({
           {[
             { id: 'all', label: 'Tutti' },
             { id: 'both', label: '🟢 Visti da entrambi' },
-            { id: 'one', label: '👀 Visto da uno' },
             { id: 'claudio', label: `🔵 Solo ${USER_A}` },
             { id: 'eusebia', label: `🟠 Solo ${USER_B}` },
           ].map((f) => (
