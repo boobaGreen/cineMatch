@@ -30,7 +30,15 @@ export function getWatchBadge(saved) {
   };
 }
 
-export default function MediaCard({ item, saved, onOpen, onToggleClaudio, onToggleEusebia, onToggleWatchlist }) {
+export default function MediaCard({
+  item,
+  saved,
+  activeUser = 'claudio',
+  onOpen,
+  onToggleClaudio,
+  onToggleEusebia,
+  onToggleWatchlist,
+}) {
   const badge = getWatchBadge(saved);
   const c = Boolean(saved?.watched_claudio);
   const e = Boolean(saved?.watched_eusebia);
@@ -43,15 +51,29 @@ export default function MediaCard({ item, saved, onOpen, onToggleClaudio, onTogg
     ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
     : c
     ? 'border-sky-400/40 bg-sky-500/15 text-sky-300'
+    : activeUser === 'claudio'
+    ? 'border-white/25 bg-white/[0.08] text-zinc-100 hover:border-white/40'
     : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:border-white/20 hover:text-zinc-200';
   const eStyle = both
     ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
     : e
     ? 'border-sky-400/40 bg-sky-500/15 text-sky-300'
+    : activeUser === 'eusebia'
+    ? 'border-white/25 bg-white/[0.08] text-zinc-100 hover:border-white/40'
     : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:border-white/20 hover:text-zinc-200';
   const wlStyle = wl
     ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
     : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:border-white/20 hover:text-amber-200';
+
+  const firstBtn =
+    activeUser === 'eusebia'
+      ? { label: e ? 'Visto' : 'Io', active: e, style: eStyle, onClick: () => onToggleEusebia(item), title: `Segna visto da ${USER_B}` }
+      : { label: c ? 'Visto' : 'Io', active: c, style: cStyle, onClick: () => onToggleClaudio(item), title: `Segna visto da ${USER_A}` };
+
+  const secondBtn =
+    activeUser === 'eusebia'
+      ? { label: `${USER_A.slice(0, 1)}.`, active: c, style: cStyle, onClick: () => onToggleClaudio(item), title: `Segna visto da ${USER_A}` }
+      : { label: `${USER_B.slice(0, 1)}.`, active: e, style: eStyle, onClick: () => onToggleEusebia(item), title: `Segna visto da ${USER_B}` };
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141722] transition duration-200 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
@@ -100,24 +122,24 @@ export default function MediaCard({ item, saved, onOpen, onToggleClaudio, onTogg
           )}
         </div>
 
-        <div className="mt-auto grid grid-cols-[1fr_1fr_auto] gap-1.5 pt-0.5">
+        <div className="mt-auto grid grid-cols-[1.2fr_0.9fr_auto] gap-1.5 pt-0.5">
           <button
             type="button"
-            onClick={() => onToggleClaudio(item)}
-            title={`Segna visto da ${USER_A}`}
-            className={`${btnBase} ${cStyle}`}
+            onClick={firstBtn.onClick}
+            title={firstBtn.title}
+            className={`${btnBase} ${firstBtn.style}`}
           >
-            {c && <Eye className="h-3 w-3 shrink-0" />}
-            <span>{USER_A.slice(0, 1)}.</span>
+            {firstBtn.active && <Eye className="h-3 w-3 shrink-0" />}
+            <span>{firstBtn.label}</span>
           </button>
           <button
             type="button"
-            onClick={() => onToggleEusebia(item)}
-            title={`Segna visto da ${USER_B}`}
-            className={`${btnBase} ${eStyle}`}
+            onClick={secondBtn.onClick}
+            title={secondBtn.title}
+            className={`${btnBase} ${secondBtn.style}`}
           >
-            {e && <Eye className="h-3 w-3 shrink-0" />}
-            <span>{USER_B.slice(0, 1)}.</span>
+            {secondBtn.active && <Eye className="h-3 w-3 shrink-0" />}
+            <span>{secondBtn.label}</span>
           </button>
           <button
             type="button"

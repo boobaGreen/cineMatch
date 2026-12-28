@@ -178,9 +178,17 @@ export async function getRecommendations(savedItems) {
   const existingKeys = new Set(savedItems.map((i) => `${i.media_type}_${i.tmdb_id}`));
   const seeds = [...savedItems].sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0)).slice(0, 3);
 
-  const probe = seeds.length > 0
-    ? await tmdbFetch(`/${seeds[0].media_type}/${seeds[0].tmdb_id}/recommendations`, { page: 1 }).catch(() => null)
-    : null;
+  // Se il database è ancora vuoto, mostra le tendenze TMDB live (non il fallback locale!)
+  if (seeds.length === 0) {
+    const tr = await getTrending();
+    return {
+      items: tr.items.slice(0, 12),
+      seedTitles: [],
+      source: tr.source,
+    };
+  }
+
+  const probe = await tmdbFetch(`/${seeds[0].media_type}/${seeds[0].tmdb_id}/recommendations`, { page: 1 }).catch(() => null);
 
   if (!probe) {
     // Fallback locale basato sui mood dei titoli salvati

@@ -9,6 +9,7 @@ import { USER_A, USER_B } from '../data/seed.js';
 export default function DetailModal({
   item,
   saved,
+  activeUser = 'claudio',
   onClose,
   onToggleClaudio,
   onToggleEusebia,
@@ -178,16 +179,33 @@ export default function DetailModal({
           {(c || e) && (
             <div className="space-y-3 border-t border-white/[0.08] pt-3">
               <div className="grid grid-cols-2 gap-2.5">
-                <StarRating
-                  label={`Voto ${USER_A}`}
-                  value={saved?.rating_claudio || 0}
-                  onChange={(val) => onSetRating(details || item, 'claudio', val)}
-                />
-                <StarRating
-                  label={`Voto ${USER_B}`}
-                  value={saved?.rating_eusebia || 0}
-                  onChange={(val) => onSetRating(details || item, 'eusebia', val)}
-                />
+                {activeUser === 'eusebia' ? (
+                  <>
+                    <StarRating
+                      label={`Voto ${USER_B} (tu)`}
+                      value={saved?.rating_eusebia || 0}
+                      onChange={(val) => onSetRating(details || item, 'eusebia', val)}
+                    />
+                    <StarRating
+                      label={`Voto ${USER_A}`}
+                      value={saved?.rating_claudio || 0}
+                      onChange={(val) => onSetRating(details || item, 'claudio', val)}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <StarRating
+                      label={`Voto ${USER_A} (tu)`}
+                      value={saved?.rating_claudio || 0}
+                      onChange={(val) => onSetRating(details || item, 'claudio', val)}
+                    />
+                    <StarRating
+                      label={`Voto ${USER_B}`}
+                      value={saved?.rating_eusebia || 0}
+                      onChange={(val) => onSetRating(details || item, 'eusebia', val)}
+                    />
+                  </>
+                )}
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-zinc-400">

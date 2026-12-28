@@ -10,9 +10,12 @@ import {
   RefreshCw,
   X,
   Eye,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
-import { INITIAL_ITEMS, MOODS, USER_A, USER_B } from './data/seed.js';
+import { MOODS, USER_A, USER_B } from './data/seed.js';
 import {
+  clearAllCloud,
   connectCloud,
   itemKey,
   loadLocalItems,
@@ -32,8 +35,20 @@ import StarRating from './components/StarRating.jsx';
 import DetailModal from './components/DetailModal.jsx';
 import PickerModal from './components/PickerModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
+import ProfileGate from './components/ProfileGate.jsx';
+
+const PROFILE_KEY = 'cinematch_active_profile';
+const AUTH_KEY = 'cinematch_auth_ok';
 
 export default function App() {
+  const [activeUser, setActiveUser] = useState(
+    () => localStorage.getItem(PROFILE_KEY) || null
+  );
+  const [isUnlocked, setIsUnlocked] = useState(
+    () => localStorage.getItem(AUTH_KEY) === '1'
+  );
+  const [switchingProfile, setSwitchingProfile] = useState(false);
+
   const [items, setItems] = useState(() => loadLocalItems());
   const [syncStatus, setSyncStatus] = useState({ mode: 'local', label: 'Locale' });
   const [dataSource, setDataSource] = useState('local'); // 'local' | 'proxy' | 'direct'
@@ -60,6 +75,11 @@ export default function App() {
   const toastTimer = useRef(null);
   const unsubRef = useRef(() => {});
   const hydratedRef = useRef(new Set());
+  const recsRailRef = useRef(null);
+
+  const scrollRecs = (dir) => {
+    recsRailRef.current?.scrollBy({ left: dir * 560, behavior: 'smooth' });
+  };
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -270,26 +290,19 @@ export default function App() {
     return watched;
   }, [items, diaryFilter]);
 
-  // Settings handlers
-  const handleSaveKeys = (tmdbKey, fbRaw) => {
-    setFirebaseConfig(fbRaw);
-    setApiKey(tmdbKey);
-    reconnectCloud();
-    refreshRecs();
-    discoverByMood(exploreMood).then((r) => {
-      setExploreResults(r.items);
-      setDataSource(r.source);
-    });
-    showToast('Impostazioni salvate!');
+  const handleLogin = (profileId) => {
+    localStorage.setItem(PROFILE_KEY, profileId);
+    localStorage.setItem(AUTH_KEY, '1');
+    setActiveUser(profileId);
+    setIsUnlocked(true);
+    setSwitchingProfile(false);
+    showToast(`Ciao ${profileId === 'eusebia' ? USER_B : USER_A}! 🍿`);
   };
 
-  const handleClearKeys = () => {
-    setApiKey('');
-    setFirebaseConfig('');
-    reconnectCloud();
-    setSettingsOpen(false);
-    showToast('Chiavi rimosse: modalità locale attiva.');
-    refreshRecs();
+  const handleLogout = () => {
+    localStorage.removeItem(AUTH_KEY);
+    setIsUnlocked(false);
+    setSwitchingProfile(false);
   };
 
   const handleExport = () => {
@@ -318,12 +331,19 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  const handleResetDemo = () => {
-    if (!window.confirm('Vuoi ripristinare i titoli di esempio iniziali?')) return;
-    const seeded = INITIAL_ITEMS.map(normalizeItem);
-    saveLocalItems(seeded);
-    setItems(seeded);
-    showToast('Dati di esempio ripristinati.');
+  const handleClearAll = async () => {
+    if (!window.confirm('Vuoi svuotare completamente tutta la lista (sia locale che cloud)?')) return;
+    saveLocalItems([]);
+    setItems([]);
+    hydratedRef.current.clear();
+    try {
+      await clearAllCloud();
+      showToast('Database azzerato!');
+    } catch (err) {
+      console.error(err);
+      showToast('Svuotato in locale, errore pulizia cloud.');
+    }
+    refreshRecs();
   };
 
   const navItems = [
@@ -339,6 +359,18 @@ export default function App() {
       : dataSource === 'direct'
       ? 'TMDB live'
       : 'Catalogo locale';
+
+  const activeName = activeUser === 'eusebia' ? USER_B : USER_A;
+
+  if (!isUnlocked || !activeUser || switchingProfile) {
+    return (
+      <ProfileGate
+        onLogin={handleLogin}
+        requirePassword={!isUnlocked}
+        initialProfile={activeUser || 'claudio'}
+      />
+    );
+  }
 
   return (
     <div className="relative min-h-screen overflow-x-hidden pb-24 md:pb-12">
@@ -398,7 +430,20 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-zinc-300">
+            <button
+              type="button"
+              onClick={() => setSwitchingProfile(true)}
+              title="Cambia profilo"
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition hover:brightness-110 ${
+                activeUser === 'eusebia'
+                  ? 'border-amber-400/40 bg-amber-400/15 text-amber-200'
+                  : 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              {activeName}
+            </button>
+            <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 sm:inline-flex">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   syncStatus.mode === 'cloud'
@@ -463,7 +508,7 @@ export default function App() {
                   Serata cinema
                 </span>
                 <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                  Cosa guardiamo stasera?
+                  Ciao {activeName}, cosa guardiamo?
                 </h1>
                 <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
                   Sfoglia i consigli pensati per voi due oppure lascia decidere alla sorte tra i titoli in programma.
@@ -519,20 +564,39 @@ export default function App() {
                       : 'Generati dai titoli che avete segnato come visti o in programma'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={refreshRecs}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.06] hover:text-white"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" /> Aggiorna
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => scrollRecs(-1)}
+                    aria-label="Scorri consigliati a sinistra"
+                    className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-zinc-300 transition hover:bg-white/[0.1] hover:text-white md:inline-flex"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollRecs(1)}
+                    aria-label="Scorri consigliati a destra"
+                    className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-zinc-300 transition hover:bg-white/[0.1] hover:text-white md:inline-flex"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={refreshRecs}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.06] hover:text-white"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" /> Aggiorna
+                  </button>
+                </div>
               </div>
-              <div className="no-scrollbar flex gap-3.5 overflow-x-auto pb-2">
+              <div ref={recsRailRef} className="no-scrollbar flex gap-3.5 overflow-x-auto pb-2">
                 {recs.items.map((item) => (
                   <div key={`${item.media_type}_${item.tmdb_id}`} className="w-[164px] shrink-0 sm:w-[186px]">
                     <MediaCard
                       item={item}
                       saved={getSaved(item.media_type, item.tmdb_id)}
+                      activeUser={activeUser}
                       onOpen={setDetailItem}
                       onToggleClaudio={toggleClaudio}
                       onToggleEusebia={toggleEusebia}
@@ -575,6 +639,7 @@ export default function App() {
                       key={`${item.media_type}_${item.tmdb_id}`}
                       item={item}
                       saved={item}
+                      activeUser={activeUser}
                       onOpen={setDetailItem}
                       onToggleClaudio={toggleClaudio}
                       onToggleEusebia={toggleEusebia}
@@ -924,16 +989,33 @@ export default function App() {
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
-                          <StarRating
-                            label={`Voto ${USER_A}`}
-                            value={item.rating_claudio}
-                            onChange={(val) => setRating(item, 'claudio', val)}
-                          />
-                          <StarRating
-                            label={`Voto ${USER_B}`}
-                            value={item.rating_eusebia}
-                            onChange={(val) => setRating(item, 'eusebia', val)}
-                          />
+                          {activeUser === 'eusebia' ? (
+                            <>
+                              <StarRating
+                                label={`Voto ${USER_B} (tu)`}
+                                value={item.rating_eusebia}
+                                onChange={(val) => setRating(item, 'eusebia', val)}
+                              />
+                              <StarRating
+                                label={`Voto ${USER_A}`}
+                                value={item.rating_claudio}
+                                onChange={(val) => setRating(item, 'claudio', val)}
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <StarRating
+                                label={`Voto ${USER_A} (tu)`}
+                                value={item.rating_claudio}
+                                onChange={(val) => setRating(item, 'claudio', val)}
+                              />
+                              <StarRating
+                                label={`Voto ${USER_B}`}
+                                value={item.rating_eusebia}
+                                onChange={(val) => setRating(item, 'eusebia', val)}
+                              />
+                            </>
+                          )}
                         </div>
 
                         <textarea
@@ -990,6 +1072,7 @@ export default function App() {
       <DetailModal
         item={detailItem}
         saved={detailItem ? getSaved(detailItem.media_type, detailItem.tmdb_id) : null}
+        activeUser={activeUser}
         onClose={() => setDetailItem(null)}
         onToggleClaudio={toggleClaudio}
         onToggleEusebia={toggleEusebia}
@@ -1007,12 +1090,15 @@ export default function App() {
 
       <SettingsModal
         open={settingsOpen}
+        activeUser={activeUser}
         dataSource={dataSource}
         syncStatus={syncStatus}
         onClose={() => setSettingsOpen(false)}
+        onSwitchProfile={() => setSwitchingProfile(true)}
+        onLogout={handleLogout}
         onExport={handleExport}
         onImport={handleImport}
-        onResetDemo={handleResetDemo}
+        onClearAll={handleClearAll}
       />
 
       {/* Toast */}

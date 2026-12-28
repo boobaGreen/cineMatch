@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { INITIAL_ITEMS } from '../data/seed.js';
 
-const ITEMS_KEY = 'cinematch_items_v2';
+const ITEMS_KEY = 'cinematch_items_v3';
 
 export function itemKey(mediaType, tmdbId) {
   return `${mediaType}_${Number(tmdbId)}`;
@@ -34,11 +33,9 @@ export function loadLocalItems() {
       if (Array.isArray(parsed)) return parsed.map(normalizeItem);
     }
   } catch {
-    // usa seed
+    // continua con lista vuota
   }
-  const seeded = INITIAL_ITEMS.map(normalizeItem);
-  saveLocalItems(seeded);
-  return seeded;
+  return [];
 }
 
 export function saveLocalItems(items) {
@@ -88,11 +85,6 @@ export function connectCloud(onItems, onStatus) {
     }
 
     const list = (data || []).map(normalizeItem);
-    if (list.length === 0) {
-      // Prima inizializzazione: mantiene i titoli locali solo se la tabella è ancora vuota
-      onStatus({ mode: 'cloud', label: 'Cloud live' });
-      return;
-    }
     saveLocalItems(list);
     onItems(list);
     onStatus({ mode: 'cloud', label: 'Cloud live' });
@@ -128,5 +120,11 @@ export async function persistItemCloud(item) {
   const { error } = await supabase
     .from('items')
     .upsert(row, { onConflict: 'id' });
+  if (error) throw error;
+}
+
+export async function clearAllCloud() {
+  if (!supabase) return;
+  const { error } = await supabase.from('items').delete().neq('id', '');
   if (error) throw error;
 }
