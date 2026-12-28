@@ -263,10 +263,10 @@ export default function App() {
   };
 
   // Fetch recommendations
-  const refreshRecs = useCallback(async () => {
+  const refreshRecs = useCallback(async (shuffle = false) => {
     try {
       const seeds = items.filter((i) => i.watched_claudio || i.watched_eusebia || i.watchlist);
-      const res = await getRecommendations(seeds);
+      const res = await getRecommendations(seeds, { shuffle });
       setRecs({ items: res.items, seedTitles: res.seedTitles });
       setDataSource(res.source);
     } catch (err) {
@@ -838,7 +838,7 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={refreshRecs}
+                    onClick={() => refreshRecs(true)}
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.06] hover:text-white"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> Aggiorna

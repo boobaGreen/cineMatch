@@ -43,6 +43,11 @@ function normalize(raw, forcedType) {
     vote_average: raw.vote_average ? Number(raw.vote_average.toFixed(1)) : 0,
     runtime: raw.runtime || (Array.isArray(raw.episode_run_time) ? raw.episode_run_time[0] : null) || null,
     genres: Array.isArray(raw.genres) ? raw.genres.map((g) => g.name) : [],
+    genre_ids: Array.isArray(raw.genre_ids)
+      ? raw.genre_ids
+      : Array.isArray(raw.genres)
+      ? raw.genres.map((g) => g.id)
+      : [],
     overview: raw.overview || 'Nessuna trama disponibile in italiano.',
   };
 }
@@ -318,15 +323,58 @@ export async function getExtras(mediaType, tmdbId) {
   };
 }
 
-export async function getRecommendations(savedItems) {
-  const existingKeys = new Set(savedItems.map((i) => `${i.media_type}_${i.tmdb_id}`));
-  const seeds = [...savedItems].sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0)).slice(0, 3);
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
-  // Se il database è ancora vuoto, mostra le tendenze TMDB live (non il fallback locale!)
+function selectBalancedSeeds(savedItems, maxSeeds = 5, shuffle = false) {
+  if (savedItems.length <= maxSeeds) {
+    return shuffle ? shuffleArray(savedItems) : [...savedItems];
+  }
+
+  const scored = savedItems.map((it) => {
+    let score = 0;
+    if (it.watched_claudio && it.watched_eusebia) score += 4;
+    else if (it.watched_claudio || it.watched_eusebia) score += 1.5;
+    if (it.watchlist) score += 2;
+    if (it.rating_claudio >= 4) score += 2.5;
+    if (it.rating_eusebia >= 4) score += 2.5;
+    if (it.rating_claudio > 0 && it.rating_claudio <= 2) score -= 2;
+    if (it.rating_eusebia > 0 && it.rating_eusebia <= 2) score -= 2;
+    if (shuffle) score += Math.random() * 4.5;
+    return { item: it, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score || (b.item.updated_at || 0) - (a.item.updated_at || 0));
+
+  // Bilancia film e serie TV tra i seed selezionati
+  const movies = scored.filter((s) => s.item.media_type === 'movie').map((s) => s.item);
+  const tv = scored.filter((s) => s.item.media_type === 'tv').map((s) => s.item);
+  const chosen = [];
+  let mi = 0;
+  let ti = 0;
+  while (chosen.length < maxSeeds && (mi < movies.length || ti < tv.length)) {
+    if (mi < movies.length) chosen.push(movies[mi++]);
+    if (chosen.length < maxSeeds && ti < tv.length) chosen.push(tv[ti++]);
+  }
+  return shuffle ? shuffleArray(chosen) : chosen;
+}
+
+export async function getRecommendations(savedItems, { shuffle = false, limit = 14 } = {}) {
+  const existingKeys = new Set(savedItems.map((i) => `${i.media_type}_${i.tmdb_id}`));
+  const seeds = selectBalancedSeeds(savedItems, 5, shuffle);
+
+  // Se il database è ancora vuoto, mostra le tendenze TMDB live
   if (seeds.length === 0) {
     const tr = await getTrending();
+    const list = shuffle ? shuffleArray(tr.items) : tr.items;
     return {
-      items: tr.items.slice(0, 12),
+      items: list.slice(0, limit),
       seedTitles: [],
       source: tr.source,
     };
@@ -350,40 +398,108 @@ export async function getRecommendations(savedItems) {
       return scoreB - scoreA;
     });
     return {
-      items: candidates.slice(0, 12),
-      seedTitles: seeds.map((s) => s.title),
+      items: (shuffle ? shuffleArray(candidates) : candidates).slice(0, limit),
+      seedTitles: seeds.slice(0, 3).map((s) => s.title),
       source: 'local',
     };
   }
 
-  const resultsMap = new Map();
-  for (const seed of seeds) {
-    try {
-      const [recRes, simRes] = await Promise.all([
-        tmdbFetch(`/${seed.media_type}/${seed.tmdb_id}/recommendations`, { page: 1 }),
-        tmdbFetch(`/${seed.media_type}/${seed.tmdb_id}/similar`, { page: 1 }),
-      ]);
-      const combined = [...(recRes?.data?.results || []).slice(0, 6), ...(simRes?.data?.results || []).slice(0, 4)];
-      combined.forEach((raw) => {
-        const item = normalize(raw, seed.media_type);
-        const key = `${item.media_type}_${item.tmdb_id}`;
-        if (!existingKeys.has(key) && !resultsMap.has(key)) {
-          resultsMap.set(key, item);
+  // 1) Pool per seed in parallelo (/recommendations + /similar)
+  const perSeedLists = await Promise.all(
+    seeds.map(async (seed) => {
+      try {
+        const [recRes, simRes] = await Promise.all([
+          tmdbFetch(`/${seed.media_type}/${seed.tmdb_id}/recommendations`, { page: 1 }),
+          tmdbFetch(`/${seed.media_type}/${seed.tmdb_id}/similar`, { page: 1 }),
+        ]);
+        const list = [
+          ...(recRes?.data?.results || []).slice(0, 8),
+          ...(simRes?.data?.results || []).slice(0, 4),
+        ]
+          .map((raw) => normalize(raw, seed.media_type))
+          .filter((item) => !existingKeys.has(`${item.media_type}_${item.tmdb_id}`));
+        return shuffle ? shuffleArray(list) : list;
+      } catch {
+        return [];
+      }
+    })
+  );
+
+  // 2) Interleaving round-robin tra i seed (max 4 candidati per seed)
+  const maxPerSeed = 4;
+  const seenKeys = new Set();
+  const interleaved = [];
+  for (let round = 0; round < maxPerSeed; round += 1) {
+    for (let s = 0; s < perSeedLists.length; s += 1) {
+      const list = perSeedLists[s];
+      let picked = null;
+      while (list.length > 0) {
+        const cand = list.shift();
+        const key = `${cand.media_type}_${cand.tmdb_id}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          picked = cand;
+          break;
         }
-      });
-    } catch {
-      // salta il seed
+      }
+      if (picked) interleaved.push(picked);
     }
   }
 
-  const items = Array.from(resultsMap.values()).slice(0, 14);
-  if (items.length === 0) {
-    const tr = await getTrending();
-    return {
-      items: tr.items.filter((t) => !existingKeys.has(`${t.media_type}_${t.tmdb_id}`)).slice(0, 12),
-      seedTitles: seeds.map((s) => s.title),
-      source: tr.source,
-    };
+  // 3) Serendipity: recupera anche 2-3 wildcard ad alto gradimento dai trend settimanali
+  let wildcards = [];
+  try {
+    const tr = await getTrending(1);
+    wildcards = (tr.items || []).filter(
+      (it) => !existingKeys.has(`${it.media_type}_${it.tmdb_id}`) && !seenKeys.has(`${it.media_type}_${it.tmdb_id}`) && (it.vote_average || 0) >= 6.8
+    );
+    if (shuffle) wildcards = shuffleArray(wildcards);
+  } catch {
+    wildcards = [];
   }
-  return { items, seedTitles: seeds.map((s) => s.title), source: probe.mode };
+
+  // 4) Genre Cap (max 3 titoli per genere principale & max 3 Animazione/Anime = 16)
+  const targetFromSeeds = Math.max(limit - 3, 8);
+  const genreCounts = new Map();
+  let animationCount = 0;
+  const finalItems = [];
+  const overflow = [];
+
+  for (const cand of interleaved) {
+    const gids = cand.genre_ids || [];
+    const primary = gids[0] ?? 'other';
+    const isAnim = gids.includes(16);
+    const primaryCount = genreCounts.get(primary) || 0;
+
+    if (primaryCount >= 3 || (isAnim && animationCount >= 3)) {
+      overflow.push(cand);
+      continue;
+    }
+
+    finalItems.push(cand);
+    genreCounts.set(primary, primaryCount + 1);
+    if (isAnim) animationCount += 1;
+    if (finalItems.length >= targetFromSeeds) break;
+  }
+
+  // Aggiungi 2-3 wildcard per freschezza & scoperta
+  for (const w of wildcards) {
+    if (finalItems.length >= limit) break;
+    const isAnim = (w.genre_ids || []).includes(16);
+    if (isAnim && animationCount >= 3) continue;
+    finalItems.push(w);
+    if (isAnim) animationCount += 1;
+  }
+
+  // Se mancano ancora posti per arrivare a `limit`, completa da overflow
+  for (const cand of overflow) {
+    if (finalItems.length >= limit) break;
+    finalItems.push(cand);
+  }
+
+  return {
+    items: finalItems.slice(0, limit),
+    seedTitles: seeds.slice(0, 3).map((s) => s.title),
+    source: probe.mode,
+  };
 }
