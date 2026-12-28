@@ -27,7 +27,7 @@ export default function WatchlistTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
-            In Programma
+            Programma
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
             La vostra watchlist condivisa, con note libere per ricordarvi perché l&apos;avete salvato.

@@ -67,7 +67,7 @@ export default function ExploreTab({
     <div className="animate-fade-in-up space-y-4">
       <div>
         <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
-          Esplora &amp; Cerca
+          Esplora
         </h1>
         <p className="mt-1 text-sm text-zinc-400">
           Cerca film e serie TV in un&apos;unica barra oppure scegli un mood per lasciarti ispirare.

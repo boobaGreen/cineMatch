@@ -24,7 +24,7 @@ export default function DiaryTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
-            Visti &amp; Diario
+            Diario
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
             L&apos;archivio di ciò che avete visto insieme o da soli, con doppio voto a stelline e commento.
