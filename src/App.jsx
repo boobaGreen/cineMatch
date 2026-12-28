@@ -1322,7 +1322,7 @@ export default function App() {
                               both
                                 ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
                                 : item.watched_eusebia
-                                ? 'border-sky-400/40 bg-sky-500/15 text-sky-300'
+                                ? 'border-orange-400/40 bg-orange-500/15 text-orange-300'
                                 : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
                             }`}
                           >

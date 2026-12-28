@@ -21,7 +21,7 @@ export function getWatchBadge(saved) {
   if (e) {
     return {
       text: `Già visto da ${USER_B}`,
-      className: 'bg-sky-600/90 text-sky-50 border-sky-300/40',
+      className: 'bg-orange-500/90 text-orange-50 border-orange-300/45',
     };
   }
   return {
@@ -57,7 +57,7 @@ export default function MediaCard({
   const eStyle = both
     ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
     : e
-    ? 'border-sky-400/40 bg-sky-500/15 text-sky-300'
+    ? 'border-orange-400/40 bg-orange-500/15 text-orange-300'
     : activeUser === 'eusebia'
     ? 'border-white/25 bg-white/[0.08] text-zinc-100 hover:border-white/40'
     : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:border-white/20 hover:text-zinc-200';

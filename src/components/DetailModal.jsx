@@ -212,7 +212,7 @@ export default function DetailModal({
                 both
                   ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
                   : e
-                  ? 'border-sky-400/40 bg-sky-500/15 text-sky-200'
+                  ? 'border-orange-400/40 bg-orange-500/15 text-orange-200'
                   : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/20'
               }`}
             >
