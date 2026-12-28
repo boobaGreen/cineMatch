@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Eye, Star, Play, Tv } from 'lucide-react';
+import { X, Eye, Bookmark, Play, Tv } from 'lucide-react';
 import Poster from './Poster.jsx';
 import StarRating from './StarRating.jsx';
 import { getWatchBadge } from './MediaCard.jsx';
@@ -234,7 +234,7 @@ export default function DetailModal({
             >
               <div className="text-xs font-bold">Lista</div>
               <div className="mt-0.5 flex items-center justify-center gap-1 text-[11px] opacity-85">
-                <Star className={`h-3 w-3 ${wl ? 'fill-amber-300' : ''}`} />
+                <Bookmark className={`h-3 w-3 ${wl ? 'fill-amber-300' : ''}`} />
                 <span>{wl ? 'In programma' : 'Aggiungi'}</span>
               </div>
             </button>

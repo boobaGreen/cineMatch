@@ -250,7 +250,7 @@ export default function App() {
     upsert(
       item,
       { watchlist: !cur },
-      !cur ? 'Aggiunto a In programma ★' : 'Rimosso da In programma'
+      !cur ? 'Aggiunto a In programma 🔖' : 'Rimosso da In programma'
     );
   };
 
@@ -1240,7 +1240,7 @@ export default function App() {
                   Ancora {wlType === 'tv' ? 'nessuna serie TV' : 'nessun film'} qui
                 </p>
                 <p className="mt-1 text-sm text-zinc-400">
-                  Aggiungi un titolo dalla scheda Esplora usando la stellina ☆.
+                  Aggiungi un titolo dalla scheda Esplora usando il segnalibro.
                 </p>
               </div>
             ) : (

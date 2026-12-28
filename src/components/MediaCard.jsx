@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Star } from 'lucide-react';
+import { Eye, Bookmark } from 'lucide-react';
 import Poster from './Poster.jsx';
 import { USER_A, USER_B } from '../data/seed.js';
 
@@ -147,7 +147,7 @@ export default function MediaCard({
             title={wl ? 'Rimuovi da In programma' : 'Aggiungi a In programma'}
             className={`${btnBase} px-2 ${wlStyle}`}
           >
-            <Star className={`h-3.5 w-3.5 ${wl ? 'fill-amber-300' : ''}`} />
+            <Bookmark className={`h-3.5 w-3.5 ${wl ? 'fill-amber-300' : ''}`} />
           </button>
         </div>
       </div>

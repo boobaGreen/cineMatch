@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Sparkles,
   Check,
+  Bookmark,
 } from 'lucide-react';
 
 function detectPlatform() {
@@ -44,8 +45,8 @@ export default function OnboardingModal({ open, installPrompt, onInstall, onClos
             <span>Segna chi l’ha già visto. Se entrambi, diventa verde <strong>Visto da entrambi</strong>.</span>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
-            <span className="rounded-lg border border-amber-400/45 bg-amber-400/15 px-2.5 py-1 font-bold text-amber-300">
-              ★
+            <span className="inline-flex items-center justify-center rounded-lg border border-amber-400/45 bg-amber-400/15 px-2.5 py-1 text-amber-300">
+              <Bookmark className="h-3.5 w-3.5 fill-amber-300" />
             </span>
             <span>Salva il titolo in <strong>In Programma</strong> con nota condivisa prima di vederlo.</span>
           </div>
