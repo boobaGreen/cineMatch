@@ -76,7 +76,7 @@ export default function MediaCard({
       : { label: `${USER_B.slice(0, 1)}.`, active: e, style: eStyle, onClick: () => onToggleEusebia(item), title: `Segna visto da ${USER_B}` };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141722] transition duration-200 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
+    <article className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141722] transition duration-200 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
       <button
         type="button"
         onClick={() => onOpen(item)}
@@ -110,7 +110,7 @@ export default function MediaCard({
         <button
           type="button"
           onClick={() => onOpen(item)}
-          className="line-clamp-2 cursor-pointer text-left font-display text-[14px] font-semibold leading-snug text-zinc-100 transition hover:text-amber-300"
+          className="line-clamp-2 min-h-[2.45rem] cursor-pointer text-left font-display text-[14px] font-semibold leading-snug text-zinc-100 transition hover:text-amber-300"
         >
           {item.title}
         </button>

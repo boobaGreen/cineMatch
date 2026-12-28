@@ -590,9 +590,9 @@ export default function App() {
                   </button>
                 </div>
               </div>
-              <div ref={recsRailRef} className="no-scrollbar flex gap-3.5 overflow-x-auto pb-2">
+              <div ref={recsRailRef} className="no-scrollbar flex items-stretch gap-3.5 overflow-x-auto pb-2">
                 {recs.items.map((item) => (
-                  <div key={`${item.media_type}_${item.tmdb_id}`} className="w-[164px] shrink-0 sm:w-[186px]">
+                  <div key={`${item.media_type}_${item.tmdb_id}`} className="flex w-[164px] shrink-0 sm:w-[186px]">
                     <MediaCard
                       item={item}
                       saved={getSaved(item.media_type, item.tmdb_id)}
