@@ -815,13 +815,22 @@ export default function App() {
 
               <div className="inline-flex shrink-0 rounded-2xl border border-white/[0.08] bg-[#141722] p-1">
                 {[
-                  { id: 'all', label: 'Tutti' },
-                  { id: 'hideBoth', label: 'Mai visti insieme' },
-                  { id: 'unseenByMe', label: 'Nuovi per me' },
+                  { id: 'all', label: 'Tutti', title: 'Mostra tutti i risultati' },
+                  {
+                    id: 'hideBoth',
+                    label: 'Escludi visti da entrambi',
+                    title: `Nasconde solo i titoli già visti sia da ${USER_A} che da ${USER_B}`,
+                  },
+                  {
+                    id: 'unseenByMe',
+                    label: 'Non visti da me',
+                    title: `Mostra solo i titoli che ${activeName} non ha ancora visto`,
+                  },
                 ].map((f) => (
                   <button
                     key={f.id}
                     type="button"
+                    title={f.title}
                     onClick={() => setExploreFilter(f.id)}
                     className={`cursor-pointer whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition ${
                       exploreFilter === f.id
