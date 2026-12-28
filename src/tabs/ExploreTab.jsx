@@ -197,7 +197,7 @@ export default function ExploreTab({
         </div>
       </div>
 
-      {showFilters && !exploreQuery.trim() && (
+      {showFilters && (
         <div className="animate-fade-in-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#141722] p-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">

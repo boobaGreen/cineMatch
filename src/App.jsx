@@ -461,18 +461,49 @@ export default function App() {
     (exploreDecade !== 'all' ? 1 : 0) + (exploreSortBy !== 'popularity.desc' ? 1 : 0);
 
   const filteredExplore = useMemo(() => {
-    if (exploreFilter === 'all') return exploreResults;
-    return exploreResults.filter((item) => {
-      const s = getSaved(item.media_type, item.tmdb_id);
-      if (exploreFilter === 'hideBoth') {
-        return !(s?.watched_claudio && s?.watched_eusebia);
+    let list = exploreResults;
+
+    if (exploreFilter !== 'all') {
+      list = list.filter((item) => {
+        const s = getSaved(item.media_type, item.tmdb_id);
+        if (exploreFilter === 'hideBoth') {
+          return !(s?.watched_claudio && s?.watched_eusebia);
+        }
+        if (exploreFilter === 'unseenByMe') {
+          return activeUser === 'eusebia' ? !s?.watched_eusebia : !s?.watched_claudio;
+        }
+        return true;
+      });
+    }
+
+    // Applica Decennio e Ordinamento anche client-side sulle ricerche testuali/attori/registi
+    if (exploreQuery.trim()) {
+      if (exploreDecade !== 'all') {
+        const ranges = {
+          '2020s': [2020, 2029],
+          '2010s': [2010, 2019],
+          '2000s': [2000, 2009],
+          '1990s': [1990, 1999],
+          classici: [1900, 1989],
+        };
+        const r = ranges[exploreDecade];
+        if (r) {
+          list = list.filter((item) => {
+            const y = Number(item.year);
+            return y >= r[0] && y <= r[1];
+          });
+        }
       }
-      if (exploreFilter === 'unseenByMe') {
-        return activeUser === 'eusebia' ? !s?.watched_eusebia : !s?.watched_claudio;
+
+      if (exploreSortBy === 'vote_average.desc') {
+        list = [...list].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
+      } else if (exploreSortBy === 'primary_release_date.desc') {
+        list = [...list].sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
       }
-      return true;
-    });
-  }, [exploreResults, exploreFilter, activeUser, getSaved]);
+    }
+
+    return list;
+  }, [exploreResults, exploreFilter, exploreQuery, exploreDecade, exploreSortBy, activeUser, getSaved]);
 
   const watchlistItems = useMemo(
     () => sortItems(stats.watchlist.filter((i) => i.media_type === wlType), wlSort),
