@@ -34,6 +34,7 @@ export default function MediaCard({
   item,
   saved,
   activeUser = 'claudio',
+  isMatch = false,
   onOpen,
   onToggleClaudio,
   onToggleEusebia,
@@ -89,11 +90,15 @@ export default function MediaCard({
           <span className="rounded-full border border-white/15 bg-black/70 px-2 py-0.5 text-[10px] font-bold text-zinc-100 backdrop-blur-md">
             {item.media_type === 'tv' ? 'Serie' : 'Film'}
           </span>
-          {wl && (
+          {isMatch ? (
+            <span className="rounded-full border border-amber-300/60 bg-gradient-to-r from-amber-400 to-orange-400 px-2 py-0.5 text-[10px] font-extrabold text-zinc-950 shadow">
+              🎈 Match
+            </span>
+          ) : wl ? (
             <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-zinc-950 shadow">
               In programma
             </span>
-          )}
+          ) : null}
         </div>
 
         {/* Status ribbon */}

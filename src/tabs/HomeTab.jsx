@@ -7,6 +7,7 @@ export default function HomeTab({
   activeUser,
   heroSymbol,
   stats,
+  matchKeys,
   recs,
   getSaved,
   onOpenMatch,
@@ -25,6 +26,16 @@ export default function HomeTab({
   const scrollRecs = (dir) => {
     recsRailRef.current?.scrollBy({ left: dir * 560, behavior: 'smooth' });
   };
+
+  // Mette automaticamente in cima i titoli nati da un Match 🎈
+  const orderedTonight = [...stats.watchlist].sort((a, b) => {
+    const aKey = `${a.media_type}_${a.tmdb_id}`;
+    const bKey = `${b.media_type}_${b.tmdb_id}`;
+    const aMatch = matchKeys?.has(aKey) || (a.note || '').includes('Match di coppia');
+    const bMatch = matchKeys?.has(bKey) || (b.note || '').includes('Match di coppia');
+    if (aMatch !== bMatch) return aMatch ? -1 : 1;
+    return (b.updated_at || 0) - (a.updated_at || 0);
+  });
 
   return (
     <div className="animate-fade-in-up space-y-10">
@@ -122,6 +133,56 @@ export default function HomeTab({
         </div>
       </section>
 
+      {/* Pronti per stasera (Match 🎈 in cima!) */}
+      <section>
+        <div className="mb-3.5 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-bold text-white">Pronti per stasera</h2>
+            <p className="mt-0.5 text-xs text-zinc-400 sm:text-sm">
+              I titoli già approvati nella vostra lista In programma
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onGoWatchlist}
+            className="cursor-pointer text-xs font-semibold text-amber-400 hover:underline"
+          >
+            Vedi tutti →
+          </button>
+        </div>
+        {orderedTonight.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-10 text-center">
+            <div className="text-3xl">🌱</div>
+            <p className="mt-2 font-display text-lg font-semibold">Nessun titolo in programma</p>
+            <p className="mt-1 text-sm text-zinc-400">
+              Aggiungete il primo film o serie TV per far crescere la vostra lista.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {orderedTonight.slice(0, 10).map((item) => {
+              const key = `${item.media_type}_${item.tmdb_id}`;
+              const isMatch = Boolean(
+                matchKeys?.has(key) || (item.note || '').includes('Match di coppia')
+              );
+              return (
+                <MediaCard
+                  key={key}
+                  item={item}
+                  saved={item}
+                  activeUser={activeUser}
+                  isMatch={isMatch}
+                  onOpen={onOpenDetail}
+                  onToggleClaudio={onToggleClaudio}
+                  onToggleEusebia={onToggleEusebia}
+                  onToggleWatchlist={onToggleWatchlist}
+                />
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       {/* Consigliati */}
       <section>
         <div className="mb-3.5 flex items-end justify-between gap-3">
@@ -186,49 +247,6 @@ export default function HomeTab({
             </div>
           ))}
         </div>
-      </section>
-
-      {/* Pronti per stasera */}
-      <section>
-        <div className="mb-3.5 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl font-bold text-white">Pronti per stasera</h2>
-            <p className="mt-0.5 text-xs text-zinc-400 sm:text-sm">
-              I titoli già approvati nella vostra lista In programma
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onGoWatchlist}
-            className="cursor-pointer text-xs font-semibold text-amber-400 hover:underline"
-          >
-            Vedi tutti →
-          </button>
-        </div>
-        {stats.watchlist.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-10 text-center">
-            <div className="text-3xl">🌱</div>
-            <p className="mt-2 font-display text-lg font-semibold">Nessun titolo in programma</p>
-            <p className="mt-1 text-sm text-zinc-400">
-              Aggiungete il primo film o serie TV per far crescere la vostra lista.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {stats.watchlist.slice(0, 10).map((item) => (
-              <MediaCard
-                key={`${item.media_type}_${item.tmdb_id}`}
-                item={item}
-                saved={item}
-                activeUser={activeUser}
-                onOpen={onOpenDetail}
-                onToggleClaudio={onToggleClaudio}
-                onToggleEusebia={onToggleEusebia}
-                onToggleWatchlist={onToggleWatchlist}
-              />
-            ))}
-          </div>
-        )}
       </section>
     </div>
   );

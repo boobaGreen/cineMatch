@@ -153,6 +153,22 @@ export default function App() {
     [itemsMap]
   );
 
+  const matchKeys = useMemo(() => {
+    const yesMap = new Map();
+    swipes.forEach((s) => {
+      if (s.vote !== 'yes') return;
+      yesMap.set(`${s.user_id}_${s.mode}_${s.media_type}_${s.tmdb_id}`, true);
+    });
+    const keys = new Set();
+    swipes.forEach((s) => {
+      if (s.vote !== 'yes' || s.user_id !== 'claudio') return;
+      if (yesMap.has(`eusebia_${s.mode}_${s.media_type}_${s.tmdb_id}`)) {
+        keys.add(`${s.media_type}_${s.tmdb_id}`);
+      }
+    });
+    return keys;
+  }, [swipes]);
+
   const stats = useMemo(() => {
     const watchlist = items.filter((i) => i.watchlist);
     return {
@@ -961,6 +977,7 @@ export default function App() {
             activeUser={activeUser}
             heroSymbol={heroSymbol}
             stats={stats}
+            matchKeys={matchKeys}
             recs={recs}
             getSaved={getSaved}
             onOpenMatch={() => setMatchOpen(true)}
