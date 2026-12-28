@@ -1281,22 +1281,45 @@ export default function App() {
                           )}
                         </div>
 
-                        <textarea
-                          rows={2}
-                          defaultValue={item.diary_comment}
-                          onBlur={(e) => {
-                            const val = e.target.value.trim();
-                            if (val !== item.diary_comment) {
-                              upsert(item, { diary_comment: val }, 'Commento salvato');
+                        <div className="space-y-1.5">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                            Nota prima di vederlo
+                          </label>
+                          <textarea
+                            rows={1}
+                            defaultValue={item.note}
+                            onBlur={(e) => {
+                              const val = e.target.value.trim();
+                              if (val !== item.note) {
+                                upsert(item, { note: val }, 'Nota salvata');
+                              }
+                            }}
+                            placeholder="Es. Consigliato da…, visto per…"
+                            className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-amber-400/50"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                            Commento dopo la visione
+                          </label>
+                          <textarea
+                            rows={2}
+                            defaultValue={item.diary_comment}
+                            onBlur={(e) => {
+                              const val = e.target.value.trim();
+                              if (val !== item.diary_comment) {
+                                upsert(item, { diary_comment: val }, 'Commento salvato');
+                              }
+                            }}
+                            placeholder={
+                              isBoth
+                                ? 'Commento / ricordo condiviso dopo la visione…'
+                                : 'Commento dopo la visione (es. te lo consiglio…)…'
                             }
-                          }}
-                          placeholder={
-                            isBoth
-                              ? 'Commento / ricordo condiviso dopo la visione…'
-                              : 'Commento dopo la visione (es. te lo consiglio…)…'
-                          }
-                          className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-amber-400/50"
-                        />
+                            className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-amber-400/50"
+                          />
+                        </div>
                       </div>
                     </article>
                   );
