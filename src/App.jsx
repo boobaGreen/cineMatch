@@ -361,6 +361,7 @@ export default function App() {
   const diaryItems = useMemo(() => {
     let watched = items.filter((i) => i.watched_claudio || i.watched_eusebia);
     if (diaryFilter === 'both') watched = watched.filter((i) => i.watched_claudio && i.watched_eusebia);
+    else if (diaryFilter === 'one') watched = watched.filter((i) => i.watched_claudio !== i.watched_eusebia);
     else if (diaryFilter === 'claudio') watched = watched.filter((i) => i.watched_claudio && !i.watched_eusebia);
     else if (diaryFilter === 'eusebia') watched = watched.filter((i) => !i.watched_claudio && i.watched_eusebia);
     return sortItems(watched, diarySort);
@@ -708,19 +709,49 @@ export default function App() {
 
               <div className="relative z-10 grid grid-cols-3 gap-2.5">
                 {[
-                  { label: 'In programma', val: stats.watchlistCount, tone: 'text-amber-300' },
-                  { label: 'Visti insieme', val: stats.both, tone: 'text-emerald-300' },
-                  { label: 'Visto da uno', val: stats.one, tone: 'text-sky-300' },
+                  {
+                    label: 'In programma',
+                    val: stats.watchlistCount,
+                    tone: 'text-amber-300',
+                    hover: 'hover:border-amber-400/40 hover:bg-amber-400/[0.08]',
+                    title: 'Apri la lista In programma',
+                    onClick: () => setActiveTab('watchlist'),
+                  },
+                  {
+                    label: 'Visti da entrambi',
+                    val: stats.both,
+                    tone: 'text-emerald-300',
+                    hover: 'hover:border-emerald-400/40 hover:bg-emerald-500/[0.08]',
+                    title: 'Apri i titoli visti da entrambi',
+                    onClick: () => {
+                      setDiaryFilter('both');
+                      setActiveTab('diary');
+                    },
+                  },
+                  {
+                    label: 'Visto da uno',
+                    val: stats.one,
+                    tone: 'text-sky-300',
+                    hover: 'hover:border-sky-400/40 hover:bg-sky-500/[0.08]',
+                    title: 'Apri i titoli visti solo da uno',
+                    onClick: () => {
+                      setDiaryFilter('one');
+                      setActiveTab('diary');
+                    },
+                  },
                 ].map((s) => (
-                  <div
+                  <button
                     key={s.label}
-                    className="rounded-2xl border border-white/[0.08] bg-white/[0.04] px-2 py-4 text-center"
+                    type="button"
+                    title={s.title}
+                    onClick={s.onClick}
+                    className={`cursor-pointer rounded-2xl border border-white/[0.08] bg-white/[0.04] px-2 py-4 text-center transition duration-200 hover:-translate-y-0.5 active:scale-95 ${s.hover}`}
                   >
                     <div className={`font-display text-2xl font-bold sm:text-3xl ${s.tone}`}>
                       {s.val}
                     </div>
-                    <div className="mt-1 text-[11px] text-zinc-400">{s.label}</div>
-                  </div>
+                    <div className="mt-1 text-[11px] leading-tight text-zinc-400">{s.label}</div>
+                  </button>
                 ))}
               </div>
             </section>
@@ -1164,7 +1195,7 @@ export default function App() {
             {stats.watchedCount > 0 && (
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 <div className="rounded-2xl border border-white/[0.08] bg-[#141722] px-4 py-3">
-                  <div className="text-[11px] text-zinc-400">Visti insieme</div>
+                  <div className="text-[11px] text-zinc-400">Visti da entrambi</div>
                   <div className="mt-0.5 font-display text-xl font-bold text-emerald-300">
                     {stats.both}
                   </div>
@@ -1194,7 +1225,8 @@ export default function App() {
               <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
                 {[
                   { id: 'all', label: 'Tutti' },
-                  { id: 'both', label: '🟢 Visti insieme' },
+                  { id: 'both', label: '🟢 Visti da entrambi' },
+                  { id: 'one', label: '👀 Visto da uno' },
                   { id: 'claudio', label: `🔵 Solo ${USER_A}` },
                   { id: 'eusebia', label: `🟠 Solo ${USER_B}` },
                 ].map((f) => (
