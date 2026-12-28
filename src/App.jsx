@@ -1015,23 +1015,41 @@ export default function App() {
                   );
                 })}
               </div>
-              <button
-                type="button"
-                onClick={() => setShowFilters((s) => !s)}
-                className={`mb-1 inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                  showFilters || activeAdvancedFiltersCount > 0
-                    ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
-                    : 'border-white/10 bg-[#141722] text-zinc-300 hover:border-white/20'
-                }`}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>Filtri</span>
-                {activeAdvancedFiltersCount > 0 && (
-                  <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-zinc-950">
-                    {activeAdvancedFiltersCount}
-                  </span>
-                )}
-              </button>
+              <div className="mb-1 flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => moodRailRef.current?.scrollBy({ left: -320, behavior: 'smooth' })}
+                  aria-label="Scorri tag a sinistra"
+                  className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-[#141722] text-zinc-300 transition hover:bg-white/[0.1] hover:text-white md:inline-flex"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moodRailRef.current?.scrollBy({ left: 320, behavior: 'smooth' })}
+                  aria-label="Scorri tag a destra"
+                  className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-[#141722] text-zinc-300 transition hover:bg-white/[0.1] hover:text-white md:inline-flex"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowFilters((s) => !s)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    showFilters || activeAdvancedFiltersCount > 0
+                      ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
+                      : 'border-white/10 bg-[#141722] text-zinc-300 hover:border-white/20'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>Filtri</span>
+                  {activeAdvancedFiltersCount > 0 && (
+                    <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-zinc-950">
+                      {activeAdvancedFiltersCount}
+                    </span>
+                  )}
+                </button>
+              </div>
             </div>
 
             {showFilters && !exploreQuery.trim() && (
