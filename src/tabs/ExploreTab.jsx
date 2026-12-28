@@ -1,10 +1,11 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Search,
   X,
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
+  Loader2,
 } from 'lucide-react';
 import { MOODS, USER_A, USER_B } from '../data/seed.js';
 import MediaCard from '../components/MediaCard.jsx';
@@ -42,6 +43,25 @@ export default function ExploreTab({
   onToggleWatchlist,
 }) {
   const moodRailRef = useRef(null);
+  const sentinelRef = useRef(null);
+  const hasMore = explorePage < exploreTotalPages;
+  const allowAutoLoad = hasMore && explorePage < 10;
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !allowAutoLoad || exploreLoading || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          onLoadMore();
+        }
+      },
+      { rootMargin: '260px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [allowAutoLoad, exploreLoading, loadingMore, onLoadMore]);
 
   return (
     <div className="animate-fade-in-up space-y-4">
@@ -275,16 +295,29 @@ export default function ExploreTab({
               />
             ))}
           </div>
-          {explorePage < exploreTotalPages && !exploreLoading && (
-            <div className="flex justify-center pt-4">
-              <button
-                type="button"
-                disabled={loadingMore}
-                onClick={onLoadMore}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-white/15 bg-[#141722] px-6 py-2.5 text-sm font-semibold text-zinc-100 transition hover:border-amber-400/40 hover:bg-[#1e2230] disabled:opacity-50"
-              >
-                {loadingMore ? 'Caricamento…' : 'Carica altri titoli'}
-              </button>
+          {hasMore && !exploreLoading && (
+            <div ref={sentinelRef} className="flex justify-center pt-5 pb-2">
+              {allowAutoLoad ? (
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400">
+                  {loadingMore ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                      <span>Carico altri titoli…</span>
+                    </>
+                  ) : (
+                    <span className="opacity-60">Scorri per caricare altri titoli</span>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={onLoadMore}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-white/15 bg-[#141722] px-6 py-2.5 text-sm font-semibold text-zinc-100 transition hover:border-amber-400/40 hover:bg-[#1e2230] disabled:opacity-50"
+                >
+                  {loadingMore ? 'Caricamento…' : 'Carica altri titoli'}
+                </button>
+              )}
             </div>
           )}
         </>
