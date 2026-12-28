@@ -218,9 +218,22 @@ export async function searchMulti(query, page = 1) {
       }
 
       sourceList
-        .filter((c) => (c.media_type === 'movie' || c.media_type === 'tv') && (c.vote_count || 0) >= 20)
+        .filter((c) => {
+          if (c.media_type !== 'movie' && c.media_type !== 'tv') return false;
+          if ((c.vote_count || 0) < 20) return false;
+          // Esclude talk show e apparizioni "nei panni di se stesso" per gli attori
+          if (!isDirector) {
+            const gids = c.genre_ids || [];
+            if (gids.includes(10767) || gids.includes(10763)) return false; // Talk / News
+            const role = (c.character || '').trim().toLowerCase();
+            if (role === 'self' || role.startsWith('self -') || role.startsWith('himself') || role.startsWith('herself')) {
+              return false;
+            }
+          }
+          return true;
+        })
         .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-        .slice(0, 18)
+        .slice(0, 80)
         .forEach((c) => {
           const item = normalize(c, c.media_type);
           const key = `${item.media_type}_${item.tmdb_id}`;
