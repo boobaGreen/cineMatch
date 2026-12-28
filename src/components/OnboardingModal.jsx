@@ -81,7 +81,7 @@ export default function OnboardingModal({ open, activeUser = 'claudio', installP
       eyebrow: 'Passo 3 di 3',
       title: 'Aggiungi alla schermata Home',
       desc: platform.isStandalone
-        ? 'CineMatch è già aperta come app a tutto schermo!'
+        ? 'CineDuo è già aperta come app a tutto schermo!'
         : 'Usala come una vera app a tutto schermo, senza barra del browser:',
       body: platform.isStandalone ? (
         <div className="rounded-2xl border border-emerald-400/35 bg-emerald-500/10 p-4 text-xs font-medium text-emerald-200">
@@ -109,7 +109,7 @@ export default function OnboardingModal({ open, activeUser = 'claudio', installP
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20"
             >
               <Download className="h-4 w-4" />
-              Installa CineMatch
+              Installa CineDuo
             </button>
           ) : (
             <div className="space-y-1.5">
@@ -144,7 +144,7 @@ export default function OnboardingModal({ open, activeUser = 'claudio', installP
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Guida rapida CineMatch"
+        aria-label="Guida rapida CineDuo"
         className="animate-fade-in-up relative w-full max-w-md rounded-3xl border border-white/15 bg-[#141722] p-6 text-center shadow-[0_24px_70px_rgba(0,0,0,0.75)]"
         onClick={(ev) => ev.stopPropagation()}
       >

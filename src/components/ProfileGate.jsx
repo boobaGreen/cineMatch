@@ -51,7 +51,7 @@ export default function ProfileGate({ onLogin, requirePassword = true, initialPr
             <Film className="h-6 w-6" />
           </span>
           <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white">
-            CineMatch
+            CineDuo
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
             {requirePassword ? 'Chi sta guardando stasera?' : 'Scegli il profilo attivo'}

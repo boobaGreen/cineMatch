@@ -1,4 +1,4 @@
-# CineMatch
+# CineDuo
 
 Web app mobile-first (**PWA**) in **React + Vite + Tailwind CSS**, pensata per **Claudio & Eusebia** per cercare, salvare, votare e ricordare film e serie TV insieme — sincronizzata in tempo reale su **Supabase** e collegata live a **TMDB**.
 

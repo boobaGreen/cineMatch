@@ -869,7 +869,7 @@ export default function App() {
             </span>
             <span className="leading-tight">
               <span className="block font-display text-[17px] font-bold tracking-tight text-white">
-                CineMatch
+                CineDuo
               </span>
               <span className="block text-[11px] text-zinc-400">
                 {USER_A} &amp; {USER_B}
@@ -1062,7 +1062,7 @@ export default function App() {
       </main>
 
       <footer className="relative z-10 mx-auto max-w-6xl px-4 pb-6 pt-2 text-center text-[11px] tracking-wide text-zinc-500">
-        CineMatch · {USER_A} &amp; {USER_B}
+        CineDuo · {USER_A} &amp; {USER_B}
       </footer>
 
       {/* Mobile Bottom Nav */}
