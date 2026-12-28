@@ -22,6 +22,7 @@ export default function SettingsModal({
   onOpenGuide,
   onSwitchProfile,
   onLogout,
+  onExportPersonal,
   onExport,
   onImport,
   onClearWatchlist,
@@ -186,10 +187,17 @@ export default function SettingsModal({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              onClick={onExportPersonal}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/20"
+            >
+              <Download className="h-3.5 w-3.5" /> I miei dati ({activeUser === 'eusebia' ? 'Eusebia' : 'Claudio'})
+            </button>
+            <button
+              type="button"
               onClick={onExport}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.1]"
             >
-              <Download className="h-3.5 w-3.5" /> Esporta JSON
+              <Download className="h-3.5 w-3.5" /> Backup stanza
             </button>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.1]">
               <Upload className="h-3.5 w-3.5" /> Importa JSON

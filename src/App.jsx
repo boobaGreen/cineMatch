@@ -653,7 +653,51 @@ export default function App() {
     showToast('Swipe "Scopri nuovi" azzerati!');
   };
 
-  // Backup & pulizia (formato v2 compatibile sia con CineMatch privato sia con futura app pubblica multi-stanza)
+  // Export personale (solo i dati del profilo attivo, portabile in altre stanze/app pubblica CineDuo)
+  const handleExportPersonal = () => {
+    const isEusebia = activeUser === 'eusebia';
+    const userId = isEusebia ? 'eusebia' : 'claudio';
+    const displayName = isEusebia ? USER_B : USER_A;
+
+    const myMovies = items
+      .filter((it) =>
+        isEusebia
+          ? it.watched_eusebia || it.rating_eusebia > 0 || it.note_eusebia || it.diary_comment_eusebia
+          : it.watched_claudio || it.rating_claudio > 0 || it.note || it.diary_comment
+      )
+      .map((it) => ({
+        tmdb_id: it.tmdb_id,
+        media_type: it.media_type,
+        title: it.title,
+        year: it.year || '',
+        poster_path: it.poster_path || null,
+        watched: Boolean(isEusebia ? it.watched_eusebia : it.watched_claudio),
+        rating: isEusebia
+          ? it.rating_eusebia > 0 ? it.rating_eusebia : null
+          : it.rating_claudio > 0 ? it.rating_claudio : null,
+        personal_note: isEusebia ? it.note_eusebia || '' : it.note || '',
+        personal_comment: isEusebia ? it.diary_comment_eusebia || '' : it.diary_comment || '',
+      }));
+
+    const bundle = {
+      schema_version: 2,
+      export_type: 'personal',
+      exported_at: new Date().toISOString(),
+      app: 'cineduo-private',
+      user: { legacy_id: userId, display_name: displayName },
+      user_movies: myMovies,
+    };
+
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `cineduo-personale-${userId}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast(`Archivio personale di ${displayName} esportato!`);
+  };
+
+  // Backup stanza completo (formato v2 compatibile con futura app pubblica multi-stanza)
   const handleExport = () => {
     const userMovies = [];
     const roomItems = [];
@@ -714,10 +758,10 @@ export default function App() {
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `cinematch-export-v2-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `cineduo-stanza-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-    showToast('Backup v2 esportato!');
+    showToast('Backup stanza esportato!');
   };
 
   const handleImport = (file) => {
@@ -1142,6 +1186,7 @@ export default function App() {
         onOpenGuide={() => setOnboardingOpen(true)}
         onSwitchProfile={() => setSwitchingProfile(true)}
         onLogout={handleLogout}
+        onExportPersonal={handleExportPersonal}
         onExport={handleExport}
         onImport={handleImport}
         onClearWatchlist={handleClearWatchlist}
