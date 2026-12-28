@@ -120,6 +120,7 @@ export default function App() {
   const unsubSwipesRef = useRef(() => {});
   const knownMatchesRef = useRef(new Set());
   const hydratedRef = useRef(new Set());
+  const recsHydratedRef = useRef(false);
   const searchInputRef = useRef(null);
 
   const openQuickSearch = () => {
@@ -366,6 +367,17 @@ export default function App() {
   useEffect(() => {
     refreshRecs();
   }, []);
+
+  // Quando si apre da un dispositivo nuovo o dopo aver svuotato la cache browser,
+  // localStorage è vuoto al mount: appena Supabase carica i titoli, ricalcola i Consigliati!
+  useEffect(() => {
+    if (recsHydratedRef.current) return;
+    const hasSeeds = items.some((i) => i.watched_claudio || i.watched_eusebia || i.watchlist);
+    if (hasSeeds && recs.seedTitles.length === 0) {
+      recsHydratedRef.current = true;
+      refreshRecs(false);
+    }
+  }, [items, recs.seedTitles.length, refreshRecs]);
 
   // Auto-idrata locandine mancanti sui titoli salvati
   useEffect(() => {
