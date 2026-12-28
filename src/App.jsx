@@ -919,9 +919,9 @@ export default function App() {
 
   const navItems = [
     { id: 'home', label: 'Per Voi', short: 'Per Voi', icon: Sparkles },
-    { id: 'explore', label: 'Esplora & Cerca', short: 'Esplora', icon: Search },
-    { id: 'watchlist', label: 'In Programma', short: 'Programma', icon: Bookmark, count: stats.watchlistCount },
-    { id: 'diary', label: 'Visti & Diario', short: 'Diario', icon: BookOpen, count: stats.watchedCount },
+    { id: 'explore', label: 'Esplora', short: 'Esplora', icon: Search },
+    { id: 'watchlist', label: 'Programma', short: 'Programma', icon: Bookmark, count: stats.watchlistCount },
+    { id: 'diary', label: 'Diario', short: 'Diario', icon: BookOpen, count: stats.watchedCount },
   ];
 
   const sourceLabel =
