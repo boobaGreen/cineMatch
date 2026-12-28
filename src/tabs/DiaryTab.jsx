@@ -68,8 +68,8 @@ export default function DiaryTab({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           {[
             { id: 'all', label: 'Tutti' },
             { id: 'both', label: '🟢 Visti da entrambi' },
@@ -80,7 +80,7 @@ export default function DiaryTab({
               key={f.id}
               type="button"
               onClick={() => setDiaryFilter(f.id)}
-              className={`cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`cursor-pointer whitespace-nowrap rounded-xl border px-3 py-2 text-center text-xs font-semibold transition sm:rounded-full sm:px-3.5 sm:py-1.5 ${
                 diaryFilter === f.id
                   ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
                   : 'border-white/10 bg-[#141722] text-zinc-400 hover:text-zinc-100'
@@ -95,7 +95,7 @@ export default function DiaryTab({
           value={diarySort}
           onChange={(e) => setDiarySort(e.target.value)}
           aria-label="Ordina diario"
-          className="cursor-pointer rounded-xl border border-white/10 bg-[#141722] px-3 py-1.5 text-xs font-semibold text-zinc-200 outline-none focus:border-amber-400/50"
+          className="cursor-pointer self-end rounded-xl border border-white/10 bg-[#141722] px-3 py-1.5 text-xs font-semibold text-zinc-200 outline-none focus:border-amber-400/50 sm:self-auto"
         >
           <option value="recent">Ordina: Recenti</option>
           <option value="rating">Ordina: Voto</option>
