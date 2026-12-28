@@ -54,9 +54,6 @@ function sortItems(list, mode) {
   const copy = [...list];
   if (mode === 'year') return copy.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
   if (mode === 'az') return copy.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'it'));
-  if (mode === 'watchedDate') {
-    return copy.sort((a, b) => (Number(b.watched_at) || 0) - (Number(a.watched_at) || 0));
-  }
   if (mode === 'rating') {
     const avg = (it) => {
       const vals = [it.rating_claudio, it.rating_eusebia].filter((v) => v > 0);
@@ -317,11 +314,10 @@ export default function App() {
     const next = !saved?.watched_claudio;
     const otherWatched = Boolean(saved?.watched_eusebia);
     const becomesBoth = next && otherWatched;
-    const watched_at = next ? (saved?.watched_at || Date.now()) : (otherWatched ? saved?.watched_at : null);
 
     upsert(
       item,
-      { watched_claudio: next, watched_at },
+      { watched_claudio: next },
       becomesBoth
         ? 'Visto da entrambi! 🎈 🎬'
         : next
@@ -335,11 +331,10 @@ export default function App() {
     const next = !saved?.watched_eusebia;
     const otherWatched = Boolean(saved?.watched_claudio);
     const becomesBoth = next && otherWatched;
-    const watched_at = next ? (saved?.watched_at || Date.now()) : (otherWatched ? saved?.watched_at : null);
 
     upsert(
       item,
-      { watched_eusebia: next, watched_at },
+      { watched_eusebia: next },
       becomesBoth
         ? 'Visto da entrambi! 🎈 🎬'
         : next
@@ -358,12 +353,10 @@ export default function App() {
   };
 
   const setRating = (item, who, value) => {
-    const saved = getSaved(item.media_type, item.tmdb_id);
-    const watched_at = saved?.watched_at || Date.now();
     if (who === 'claudio') {
-      upsert(item, { rating_claudio: value, watched_claudio: true, watched_at });
+      upsert(item, { rating_claudio: value, watched_claudio: true });
     } else {
-      upsert(item, { rating_eusebia: value, watched_eusebia: true, watched_at });
+      upsert(item, { rating_eusebia: value, watched_eusebia: true });
     }
   };
 
@@ -697,7 +690,6 @@ export default function App() {
         watchlist: Boolean(it.watchlist),
         shared_note: it.note || '',
         shared_comment: it.diary_comment || '',
-        watched_at: it.watched_at || null,
       });
     });
 
@@ -798,7 +790,6 @@ export default function App() {
           rating_claudio: 0,
           rating_eusebia: 0,
           diary_comment: '',
-          watched_at: null,
           updated_at: Date.now(),
         };
         next.push(updated);

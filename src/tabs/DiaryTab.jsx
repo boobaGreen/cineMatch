@@ -1,16 +1,9 @@
 import React from 'react';
-import { Plus, Calendar } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { USER_A, USER_B } from '../data/seed.js';
 import Poster from '../components/Poster.jsx';
 import StarRating from '../components/StarRating.jsx';
 import { getWatchBadge } from '../components/MediaCard.jsx';
-
-function toDateInputValue(ts) {
-  if (!ts) return '';
-  const d = new Date(Number(ts));
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toISOString().slice(0, 10);
-}
 
 export default function DiaryTab({
   activeUser,
@@ -34,7 +27,7 @@ export default function DiaryTab({
             Visti &amp; Diario
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
-            L&apos;archivio di ciò che avete visto insieme o da soli, con doppio voto a stelline, data e commento.
+            L&apos;archivio di ciò che avete visto insieme o da soli, con doppio voto a stelline e commento.
           </p>
         </div>
         <button
@@ -105,7 +98,6 @@ export default function DiaryTab({
           className="cursor-pointer rounded-xl border border-white/10 bg-[#141722] px-3 py-1.5 text-xs font-semibold text-zinc-200 outline-none focus:border-amber-400/50"
         >
           <option value="recent">Ordina: Recenti</option>
-          <option value="watchedDate">Ordina: Data visione</option>
           <option value="rating">Ordina: Voto</option>
           <option value="year">Ordina: Anno</option>
           <option value="az">Ordina: A–Z</option>
@@ -186,21 +178,6 @@ export default function DiaryTab({
                       </>
                     )}
                   </div>
-
-                  <label className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[11px] text-zinc-400">
-                    <Calendar className="h-3 w-3 shrink-0" />
-                    <span>Visto il:</span>
-                    <input
-                      type="date"
-                      defaultValue={toDateInputValue(item.watched_at)}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        const ts = val ? new Date(`${val}T12:00:00`).getTime() : null;
-                        onUpdateField(item, { watched_at: ts }, 'Data salvata');
-                      }}
-                      className="cursor-pointer bg-transparent text-[11px] font-medium text-zinc-200 outline-none [color-scheme:dark]"
-                    />
-                  </label>
 
                   <div className="grid gap-1.5">
                     {(activeUser === 'eusebia'

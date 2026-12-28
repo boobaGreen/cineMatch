@@ -16,12 +16,10 @@ create table if not exists public.items (
   rating_eusebia integer not null default 0,
   diary_comment text not null default '',
   diary_comment_eusebia text not null default '',
-  watched_at bigint,
   updated_at bigint not null default (extract(epoch from now()) * 1000)::bigint
 );
 
 -- Aggiornamento sicuro se `items` esiste già:
-alter table public.items add column if not exists watched_at bigint;
 alter table public.items add column if not exists note_eusebia text not null default '';
 alter table public.items add column if not exists diary_comment_eusebia text not null default '';
 

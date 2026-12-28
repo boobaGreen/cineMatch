@@ -60,7 +60,6 @@ export function normalizeItem(raw) {
     rating_eusebia: Number(raw.rating_eusebia) || 0,
     diary_comment: typeof raw.diary_comment === 'string' ? raw.diary_comment : '',
     diary_comment_eusebia: typeof raw.diary_comment_eusebia === 'string' ? raw.diary_comment_eusebia : '',
-    watched_at: raw.watched_at ? Number(raw.watched_at) : null,
     updated_at: Number(raw.updated_at) || Date.now(),
   };
 }
@@ -162,23 +161,13 @@ export async function persistItemCloud(item) {
     .upsert(row, { onConflict: 'id' });
   if (error) {
     const msg = String(error.message || '');
-    // Fallback silenzioso se qualche nuova colonna opzionale non è ancora stata aggiunta su Supabase
-    if (msg.includes('watched_at') || msg.includes('note_eusebia') || msg.includes('diary_comment_eusebia')) {
+    // Fallback silenzioso se le colonne note separate non sono ancora state aggiunte su Supabase
+    if (msg.includes('note_eusebia') || msg.includes('diary_comment_eusebia')) {
       const legacyRow = { ...row };
-      if (msg.includes('watched_at')) delete legacyRow.watched_at;
-      if (msg.includes('note_eusebia')) delete legacyRow.note_eusebia;
-      if (msg.includes('diary_comment_eusebia')) delete legacyRow.diary_comment_eusebia;
+      delete legacyRow.note_eusebia;
+      delete legacyRow.diary_comment_eusebia;
       const retry = await supabase.from('items').upsert(legacyRow, { onConflict: 'id' });
-      if (retry.error) {
-        const retryMsg = String(retry.error.message || '');
-        if (retryMsg.includes('note_eusebia') || retryMsg.includes('diary_comment_eusebia') || retryMsg.includes('watched_at')) {
-          const { watched_at: _w, note_eusebia: _n, diary_comment_eusebia: _d, ...baseRow } = row;
-          const retry2 = await supabase.from('items').upsert(baseRow, { onConflict: 'id' });
-          if (retry2.error) throw retry2.error;
-          return;
-        }
-        throw retry.error;
-      }
+      if (retry.error) throw retry.error;
       return;
     }
     throw error;
