@@ -16,6 +16,7 @@ export default function DetailModal({
   onToggleWatchlist,
   onUpdateField,
   onSetRating,
+  onSearchPerson,
 }) {
   const [details, setDetails] = useState(item);
   const [extras, setExtras] = useState({ providers: [], rentProviders: [], providersLink: null, trailerKey: null });
@@ -126,6 +127,61 @@ export default function DetailModal({
           <p className="text-sm leading-relaxed text-zinc-300">
             {details?.overview || 'Nessuna trama disponibile in italiano per questo titolo.'}
           </p>
+
+          {/* Cast, Regia & Musiche (cliccabili per cercare subito!) */}
+          {(details?.directors?.length > 0 || details?.composers?.length > 0 || details?.cast?.length > 0) && (
+            <div className="space-y-2 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-3 text-xs">
+              {details?.directors?.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-zinc-400">
+                    {item.media_type === 'tv' ? 'Creata da:' : 'Regia:'}
+                  </span>
+                  {details.directors.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => onSearchPerson?.(name)}
+                      title={`Cerca tutti i titoli di ${name}`}
+                      className="cursor-pointer rounded-md bg-white/[0.05] px-1.5 py-0.5 font-medium text-amber-200 transition hover:bg-amber-400/20 hover:text-amber-100"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {details?.composers?.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-zinc-400">Musiche:</span>
+                  {details.composers.map((name) => (
+                    <span
+                      key={name}
+                      className="rounded-md bg-white/[0.04] px-1.5 py-0.5 text-zinc-300"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {details?.cast?.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-zinc-400">Cast:</span>
+                  {details.cast.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => onSearchPerson?.(name)}
+                      title={`Cerca film e serie con ${name}`}
+                      className="cursor-pointer rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] text-zinc-200 transition hover:border-amber-400/40 hover:bg-amber-400/10 hover:text-amber-200"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Dove guardarlo + Trailer */}
           {(activeProviders.length > 0 || extras.trailerKey) && (

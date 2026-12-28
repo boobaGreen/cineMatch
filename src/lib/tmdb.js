@@ -34,6 +34,25 @@ function normalize(raw, forcedType) {
   const mediaType = forcedType || raw.media_type || (raw.first_air_date ? 'tv' : 'movie');
   const title = mediaType === 'tv' ? raw.name || raw.original_name : raw.title || raw.original_title;
   const dateStr = mediaType === 'tv' ? raw.first_air_date : raw.release_date;
+  const crew = raw.credits?.crew || [];
+  const directors =
+    mediaType === 'tv' && Array.isArray(raw.created_by) && raw.created_by.length > 0
+      ? raw.created_by.map((p) => p.name).filter(Boolean).slice(0, 3)
+      : [...new Set(crew.filter((p) => p.job === 'Director').map((p) => p.name).filter(Boolean))].slice(0, 3);
+
+  const composers = [
+    ...new Set(
+      crew
+        .filter((p) => p.job === 'Original Music Composer' || p.job === 'Music')
+        .map((p) => p.name)
+        .filter(Boolean)
+    ),
+  ].slice(0, 2);
+
+  const cast = Array.isArray(raw.credits?.cast)
+    ? raw.credits.cast.map((p) => p.name).filter(Boolean).slice(0, 6)
+    : [];
+
   return {
     tmdb_id: Number(raw.id),
     media_type: mediaType,
@@ -49,6 +68,9 @@ function normalize(raw, forcedType) {
       ? raw.genres.map((g) => g.id)
       : [],
     overview: raw.overview || 'Nessuna trama disponibile in italiano.',
+    directors,
+    composers,
+    cast,
   };
 }
 
@@ -297,7 +319,7 @@ export async function discoverByMood(mood, opts = {}) {
 }
 
 export async function getDetails(mediaType, tmdbId) {
-  const res = await tmdbFetch(`/${mediaType}/${tmdbId}`);
+  const res = await tmdbFetch(`/${mediaType}/${tmdbId}`, { append_to_response: 'credits' });
   if (!res) return findLocalById(mediaType, tmdbId);
   return normalize(res.data, mediaType);
 }

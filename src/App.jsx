@@ -127,6 +127,14 @@ export default function App() {
     setTimeout(() => searchInputRef.current?.focus(), 60);
   };
 
+  const handleSearchPerson = (name) => {
+    setDetailItem(null);
+    setMatchOpen(false);
+    setExploreFilter('all');
+    setExploreQuery(name);
+    setActiveTab('explore');
+  };
+
   const showToast = useCallback((msg) => {
     setToast(msg);
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -983,6 +991,7 @@ export default function App() {
         onToggleWatchlist={toggleWatchlist}
         onUpdateField={upsert}
         onSetRating={setRating}
+        onSearchPerson={handleSearchPerson}
       />
 
       <PickerModal
