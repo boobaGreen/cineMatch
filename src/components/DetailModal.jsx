@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { X, Eye, Star } from 'lucide-react';
+import { X, Eye, Star, Play, Tv } from 'lucide-react';
 import Poster from './Poster.jsx';
 import StarRating from './StarRating.jsx';
 import { getWatchBadge } from './MediaCard.jsx';
-import { getDetails } from '../lib/tmdb.js';
+import { getDetails, getExtras } from '../lib/tmdb.js';
 import { USER_A, USER_B } from '../data/seed.js';
 
 export default function DetailModal({
@@ -18,20 +18,32 @@ export default function DetailModal({
   onSetRating,
 }) {
   const [details, setDetails] = useState(item);
+  const [extras, setExtras] = useState({ providers: [], rentProviders: [], providersLink: null, trailerKey: null });
+  const [showTrailer, setShowTrailer] = useState(false);
   const [note, setNote] = useState(saved?.note || '');
   const [comment, setComment] = useState(saved?.diary_comment || '');
 
   useEffect(() => {
     setDetails(item);
+    setExtras({ providers: [], rentProviders: [], providersLink: null, trailerKey: null });
+    setShowTrailer(false);
     setNote(saved?.note || '');
     setComment(saved?.diary_comment || '');
     if (!item) return;
+
     let cancelled = false;
     getDetails(item.media_type, item.tmdb_id)
       .then((full) => {
         if (!cancelled && full) setDetails((prev) => ({ ...prev, ...full }));
       })
       .catch(() => {});
+
+    getExtras(item.media_type, item.tmdb_id)
+      .then((ex) => {
+        if (!cancelled && ex) setExtras(ex);
+      })
+      .catch(() => {});
+
     return () => {
       cancelled = true;
     };
@@ -51,12 +63,18 @@ export default function DetailModal({
       : `${details.runtime} min`
     : '';
 
+  const activeProviders = extras.providers.length > 0 ? extras.providers : extras.rentProviders;
+  const isRentOnly = extras.providers.length === 0 && extras.rentProviders.length > 0;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={details?.title || item.title}
         className="animate-fade-in-up relative grid max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-white/15 bg-[#141722] shadow-[0_24px_70px_rgba(0,0,0,0.75)] md:grid-cols-[260px_1fr]"
         onClick={(ev) => ev.stopPropagation()}
       >
@@ -106,6 +124,64 @@ export default function DetailModal({
           <p className="text-sm leading-relaxed text-zinc-300">
             {details?.overview || 'Aggiungi la chiave TMDB nelle impostazioni per leggere la trama completa in italiano.'}
           </p>
+
+          {/* Dove guardarlo + Trailer */}
+          {(activeProviders.length > 0 || extras.trailerKey) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2.5">
+              {activeProviders.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400">
+                    <Tv className="h-3.5 w-3.5" />
+                    {isRentOnly ? 'Noleggio:' : 'In streaming:'}
+                  </span>
+                  {activeProviders.map((p) => (
+                    <a
+                      key={p.id}
+                      href={extras.providersLink || '#'}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={p.name}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-1.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-amber-400/40"
+                    >
+                      {p.logo && (
+                        <img
+                          src={p.logo}
+                          alt={p.name}
+                          className="h-5 w-5 rounded-md object-cover"
+                        />
+                      )}
+                      <span className="hidden sm:inline">{p.name}</span>
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <span className="text-[11px] text-zinc-500">Streaming IT non segnalato</span>
+              )}
+
+              {extras.trailerKey && (
+                <button
+                  type="button"
+                  onClick={() => setShowTrailer((s) => !s)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-400/25"
+                >
+                  <Play className="h-3.5 w-3.5 fill-amber-300" />
+                  {showTrailer ? 'Chiudi trailer' : 'Trailer'}
+                </button>
+              )}
+            </div>
+          )}
+
+          {showTrailer && extras.trailerKey && (
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-black aspect-video">
+              <iframe
+                src={`https://www.youtube.com/embed/${extras.trailerKey}?autoplay=1&rel=0`}
+                title={`Trailer di ${details?.title || item.title}`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full"
+              />
+            </div>
+          )}
 
           {/* Toggle principali */}
           <div className="grid grid-cols-3 gap-2">

@@ -65,10 +65,12 @@ export default function App() {
   const [exploreResults, setExploreResults] = useState([]);
   const [matchedPerson, setMatchedPerson] = useState(null);
   const [exploreLoading, setExploreLoading] = useState(false);
-  const [hideBoth, setHideBoth] = useState(false);
+  const [exploreFilter, setExploreFilter] = useState('all'); // 'all' | 'hideBoth' | 'unseenByMe'
 
   const [wlType, setWlType] = useState('movie');
+  const [wlSort, setWlSort] = useState('recent');
   const [diaryFilter, setDiaryFilter] = useState('all');
+  const [diarySort, setDiarySort] = useState('recent');
 
   const [detailItem, setDetailItem] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -133,6 +135,18 @@ export default function App() {
     reconnectCloud();
     return () => unsubRef.current();
   }, [reconnectCloud]);
+
+  // Chiude le modali con il tasto Escape
+  useEffect(() => {
+    const onKey = (ev) => {
+      if (ev.key !== 'Escape') return;
+      if (detailItem) setDetailItem(null);
+      else if (pickerOpen) setPickerOpen(false);
+      else if (settingsOpen) setSettingsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [detailItem, pickerOpen, settingsOpen]);
 
   // Upsert helper
   const upsert = useCallback(
@@ -280,25 +294,59 @@ export default function App() {
   }, [exploreQuery, exploreMood, showToast]);
 
   const filteredExplore = useMemo(() => {
-    if (!hideBoth) return exploreResults;
+    if (exploreFilter === 'all') return exploreResults;
     return exploreResults.filter((item) => {
       const s = getSaved(item.media_type, item.tmdb_id);
-      return !(s?.watched_claudio && s?.watched_eusebia);
+      if (exploreFilter === 'hideBoth') {
+        return !(s?.watched_claudio && s?.watched_eusebia);
+      }
+      if (exploreFilter === 'unseenByMe') {
+        return activeUser === 'eusebia' ? !s?.watched_eusebia : !s?.watched_claudio;
+      }
+      return true;
     });
-  }, [exploreResults, hideBoth, getSaved]);
+  }, [exploreResults, exploreFilter, activeUser, getSaved]);
+
+  const sortItems = (list, mode) => {
+    const copy = [...list];
+    if (mode === 'year') return copy.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+    if (mode === 'az') return copy.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'it'));
+    if (mode === 'rating') {
+      const avg = (it) => {
+        const vals = [it.rating_claudio, it.rating_eusebia].filter((v) => v > 0);
+        return vals.length ? vals.reduce((acc, v) => acc + v, 0) / vals.length : 0;
+      };
+      return copy.sort((a, b) => avg(b) - avg(a));
+    }
+    return copy.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
+  };
 
   const watchlistItems = useMemo(
-    () => stats.watchlist.filter((i) => i.media_type === wlType),
-    [stats.watchlist, wlType]
+    () => sortItems(stats.watchlist.filter((i) => i.media_type === wlType), wlSort),
+    [stats.watchlist, wlType, wlSort]
   );
 
   const diaryItems = useMemo(() => {
-    const watched = items.filter((i) => i.watched_claudio || i.watched_eusebia);
-    if (diaryFilter === 'both') return watched.filter((i) => i.watched_claudio && i.watched_eusebia);
-    if (diaryFilter === 'claudio') return watched.filter((i) => i.watched_claudio && !i.watched_eusebia);
-    if (diaryFilter === 'eusebia') return watched.filter((i) => !i.watched_claudio && i.watched_eusebia);
-    return watched;
-  }, [items, diaryFilter]);
+    let watched = items.filter((i) => i.watched_claudio || i.watched_eusebia);
+    if (diaryFilter === 'both') watched = watched.filter((i) => i.watched_claudio && i.watched_eusebia);
+    else if (diaryFilter === 'claudio') watched = watched.filter((i) => i.watched_claudio && !i.watched_eusebia);
+    else if (diaryFilter === 'eusebia') watched = watched.filter((i) => !i.watched_claudio && i.watched_eusebia);
+    return sortItems(watched, diarySort);
+  }, [items, diaryFilter, diarySort]);
+
+  const diaryStats = useMemo(() => {
+    const cRatings = items.filter((i) => i.rating_claudio > 0).map((i) => i.rating_claudio);
+    const eRatings = items.filter((i) => i.rating_eusebia > 0).map((i) => i.rating_eusebia);
+    const avg = (arr) => (arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1) : '—');
+    const bothRated = items
+      .filter((i) => i.watched_claudio && i.watched_eusebia && i.rating_claudio > 0 && i.rating_eusebia > 0)
+      .sort((a, b) => (b.rating_claudio + b.rating_eusebia) - (a.rating_claudio + a.rating_eusebia));
+    return {
+      avgClaudio: avg(cRatings),
+      avgEusebia: avg(eRatings),
+      favorite: bothRated[0] || null,
+    };
+  }, [items]);
 
   const handleLogin = (profileId) => {
     localStorage.setItem(PROFILE_KEY, profileId);
@@ -659,7 +707,17 @@ export default function App() {
                   </button>
                 </div>
               </div>
-              <div ref={recsRailRef} className="no-scrollbar flex items-stretch gap-3.5 overflow-x-auto pb-2">
+              <div
+                ref={recsRailRef}
+                onWheel={(e) => {
+                  const el = recsRailRef.current;
+                  if (!el || el.scrollWidth <= el.clientWidth) return;
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    el.scrollLeft += e.deltaY;
+                  }
+                }}
+                className="no-scrollbar flex items-stretch gap-3.5 overflow-x-auto pb-2"
+              >
                 {recs.items.map((item) => (
                   <div key={`${item.media_type}_${item.tmdb_id}`} className="flex w-[164px] shrink-0 sm:w-[186px]">
                     <MediaCard
@@ -741,7 +799,7 @@ export default function App() {
                   type="search"
                   value={exploreQuery}
                   onChange={(e) => setExploreQuery(e.target.value)}
-                  placeholder="Cerca film, serie TV o regista (es. Amélie, Sorrentino, Nolan)..."
+                  placeholder="Cerca film, serie TV, regista o attore..."
                   className="w-full rounded-2xl border border-white/15 bg-[#141722] py-3 pl-10 pr-10 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50 focus:ring-2 focus:ring-amber-400/15"
                 />
                 {exploreQuery && (
@@ -755,18 +813,26 @@ export default function App() {
                 )}
               </div>
 
-              <label className="inline-flex shrink-0 cursor-pointer select-none items-center gap-2.5 text-sm text-zinc-300">
-                <input
-                  type="checkbox"
-                  checked={hideBoth}
-                  onChange={(e) => setHideBoth(e.target.checked)}
-                  className="peer sr-only"
-                />
-                <span className="relative h-6 w-11 rounded-full border border-white/15 bg-white/10 transition peer-checked:border-emerald-400 peer-checked:bg-emerald-500">
-                  <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-5" />
-                </span>
-                <span className="text-xs sm:text-sm">Nascondi già visti da entrambi</span>
-              </label>
+              <div className="inline-flex shrink-0 rounded-2xl border border-white/[0.08] bg-[#141722] p-1">
+                {[
+                  { id: 'all', label: 'Tutti' },
+                  { id: 'hideBoth', label: 'Mai visti insieme' },
+                  { id: 'unseenByMe', label: 'Nuovi per me' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setExploreFilter(f.id)}
+                    className={`cursor-pointer whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      exploreFilter === f.id
+                        ? 'bg-[#202536] text-amber-300'
+                        : 'text-zinc-400 hover:text-zinc-100'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
@@ -861,32 +927,45 @@ export default function App() {
               </div>
             </div>
 
-            <div className="inline-flex rounded-2xl border border-white/[0.08] bg-[#141722] p-1">
-              {[
-                { id: 'movie', label: 'Film', count: stats.wlMovies },
-                { id: 'tv', label: 'Serie TV', count: stats.wlTv },
-              ].map((t) => {
-                const active = wlType === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setWlType(t.id)}
-                    className={`flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                      active ? 'bg-[#202536] text-white' : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {t.label}
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                        active ? 'bg-amber-400/20 text-amber-300' : 'bg-white/10 text-zinc-300'
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex rounded-2xl border border-white/[0.08] bg-[#141722] p-1">
+                {[
+                  { id: 'movie', label: 'Film', count: stats.wlMovies },
+                  { id: 'tv', label: 'Serie TV', count: stats.wlTv },
+                ].map((t) => {
+                  const active = wlType === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setWlType(t.id)}
+                      className={`flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                        active ? 'bg-[#202536] text-white' : 'text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
-                      {t.count}
-                    </span>
-                  </button>
-                );
-              })}
+                      {t.label}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          active ? 'bg-amber-400/20 text-amber-300' : 'bg-white/10 text-zinc-300'
+                        }`}
+                      >
+                        {t.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <select
+                value={wlSort}
+                onChange={(e) => setWlSort(e.target.value)}
+                aria-label="Ordina lista"
+                className="cursor-pointer rounded-xl border border-white/10 bg-[#141722] px-3 py-2 text-xs font-semibold text-zinc-200 outline-none focus:border-amber-400/50"
+              >
+                <option value="recent">Ordina: Recenti</option>
+                <option value="year">Ordina: Anno</option>
+                <option value="az">Ordina: A–Z</option>
+              </select>
             </div>
 
             {watchlistItems.length === 0 ? (
@@ -1016,26 +1095,69 @@ export default function App() {
               </button>
             </div>
 
-            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-              {[
-                { id: 'all', label: 'Tutti' },
-                { id: 'both', label: '🟢 Visti insieme' },
-                { id: 'claudio', label: `🔵 Solo ${USER_A}` },
-                { id: 'eusebia', label: `🔵 Solo ${USER_B}` },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setDiaryFilter(f.id)}
-                  className={`cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                    diaryFilter === f.id
-                      ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
-                      : 'border-white/10 bg-[#141722] text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
+            {stats.watchedCount > 0 && (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div className="rounded-2xl border border-white/[0.08] bg-[#141722] px-4 py-3">
+                  <div className="text-[11px] text-zinc-400">Visti insieme</div>
+                  <div className="mt-0.5 font-display text-xl font-bold text-emerald-300">
+                    {stats.both}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-white/[0.08] bg-[#141722] px-4 py-3">
+                  <div className="text-[11px] text-zinc-400">Media {USER_A}</div>
+                  <div className="mt-0.5 font-display text-xl font-bold text-sky-300">
+                    {diaryStats.avgClaudio === '—' ? '—' : `★ ${diaryStats.avgClaudio}`}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-white/[0.08] bg-[#141722] px-4 py-3">
+                  <div className="text-[11px] text-zinc-400">Media {USER_B}</div>
+                  <div className="mt-0.5 font-display text-xl font-bold text-amber-300">
+                    {diaryStats.avgEusebia === '—' ? '—' : `★ ${diaryStats.avgEusebia}`}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-white/[0.08] bg-[#141722] px-4 py-3">
+                  <div className="text-[11px] text-zinc-400">Top insieme</div>
+                  <div className="mt-0.5 truncate font-display text-sm font-bold text-white">
+                    {diaryStats.favorite ? diaryStats.favorite.title : '—'}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                {[
+                  { id: 'all', label: 'Tutti' },
+                  { id: 'both', label: '🟢 Visti insieme' },
+                  { id: 'claudio', label: `🔵 Solo ${USER_A}` },
+                  { id: 'eusebia', label: `🟠 Solo ${USER_B}` },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setDiaryFilter(f.id)}
+                    className={`cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                      diaryFilter === f.id
+                        ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
+                        : 'border-white/10 bg-[#141722] text-zinc-400 hover:text-zinc-100'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <select
+                value={diarySort}
+                onChange={(e) => setDiarySort(e.target.value)}
+                aria-label="Ordina diario"
+                className="cursor-pointer rounded-xl border border-white/10 bg-[#141722] px-3 py-1.5 text-xs font-semibold text-zinc-200 outline-none focus:border-amber-400/50"
+              >
+                <option value="recent">Ordina: Recenti</option>
+                <option value="rating">Ordina: Voto</option>
+                <option value="year">Ordina: Anno</option>
+                <option value="az">Ordina: A–Z</option>
+              </select>
             </div>
 
             {diaryItems.length === 0 ? (

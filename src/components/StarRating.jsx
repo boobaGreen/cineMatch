@@ -13,7 +13,7 @@ export default function StarRating({ label, value = 0, onChange }) {
               key={star}
               type="button"
               onClick={() => onChange(active && value === star ? 0 : star)}
-              aria-label={`${star} stelle`}
+              aria-label={star === 1 ? '1 stella' : `${star} stelle`}
               className="cursor-pointer p-0.5 transition hover:scale-110"
             >
               <Star

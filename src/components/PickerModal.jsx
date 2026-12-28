@@ -61,6 +61,9 @@ export default function PickerModal({ open, watchlist, onClose, onOpenDetail }) 
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pesca a sorte"
         className="animate-fade-in-up relative w-full max-w-md rounded-3xl border border-white/15 bg-[#141722] p-6 text-center shadow-[0_24px_70px_rgba(0,0,0,0.75)]"
         onClick={(ev) => ev.stopPropagation()}
       >

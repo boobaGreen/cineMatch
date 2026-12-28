@@ -60,6 +60,9 @@ export default function SettingsModal({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Impostazioni e Backup"
         className="animate-fade-in-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-[#141722] p-6 shadow-[0_24px_70px_rgba(0,0,0,0.75)]"
         onClick={(ev) => ev.stopPropagation()}
       >

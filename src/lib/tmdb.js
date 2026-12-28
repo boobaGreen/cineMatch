@@ -141,17 +141,19 @@ export async function searchMulti(query) {
       itemsMap.set(`${item.media_type}_${item.tmdb_id}`, item);
     });
 
-  // 2) Se la ricerca combacia con un regista/persona, recupera i suoi film/serie diretti
+  // 2) Se la ricerca combacia con un regista/attore, usa known_for_department per la filmografia più pertinente
   let matchedPerson = null;
   const topPerson = rawResults.find((r) => r.media_type === 'person' && r.id);
   if (topPerson) {
     try {
       const creditsRes = await tmdbFetch(`/person/${topPerson.id}/combined_credits`);
+      const prefersDirecting = topPerson.known_for_department === 'Directing';
       const crewDirected = (creditsRes?.data?.crew || []).filter(
         (c) => c.job === 'Director' || c.job === 'Creator'
       );
-      const sourceList = crewDirected.length > 0 ? crewDirected : (creditsRes?.data?.cast || []);
-      const isDirector = crewDirected.length > 0;
+      const castList = creditsRes?.data?.cast || [];
+      const isDirector = prefersDirecting ? crewDirected.length > 0 : castList.length === 0 && crewDirected.length > 0;
+      const sourceList = isDirector ? crewDirected : castList;
 
       if (sourceList.length > 0) {
         matchedPerson = {
@@ -217,6 +219,50 @@ export async function getDetails(mediaType, tmdbId) {
   const res = await tmdbFetch(`/${mediaType}/${tmdbId}`);
   if (!res) return findLocalById(mediaType, tmdbId);
   return normalize(res.data, mediaType);
+}
+
+/**
+ * Restituisce le piattaforme streaming in Italia (flatrate/rent) e il trailer YouTube (IT → EN).
+ */
+export async function getExtras(mediaType, tmdbId) {
+  const [provRes, vidRes] = await Promise.all([
+    tmdbFetch(`/${mediaType}/${tmdbId}/watch/providers`).catch(() => null),
+    tmdbFetch(`/${mediaType}/${tmdbId}/videos`).catch(() => null),
+  ]);
+
+  const it = provRes?.data?.results?.IT || null;
+  const flatrate = (it?.flatrate || []).slice(0, 5).map((p) => ({
+    id: p.provider_id,
+    name: p.provider_name,
+    logo: p.logo_path ? `https://image.tmdb.org/t/p/w92${p.logo_path}` : null,
+  }));
+  const rent = flatrate.length === 0
+    ? (it?.rent || []).slice(0, 4).map((p) => ({
+        id: p.provider_id,
+        name: p.provider_name,
+        logo: p.logo_path ? `https://image.tmdb.org/t/p/w92${p.logo_path}` : null,
+      }))
+    : [];
+
+  let trailerKey = null;
+  const pickTrailer = (list) =>
+    (list || []).find((v) => v.site === 'YouTube' && v.type === 'Trailer') ||
+    (list || []).find((v) => v.site === 'YouTube' && v.type === 'Teaser') ||
+    null;
+
+  let chosen = pickTrailer(vidRes?.data?.results);
+  if (!chosen && vidRes) {
+    const enRes = await tmdbFetch(`/${mediaType}/${tmdbId}/videos`, { language: 'en-US' }).catch(() => null);
+    chosen = pickTrailer(enRes?.data?.results);
+  }
+  if (chosen?.key) trailerKey = chosen.key;
+
+  return {
+    providers: flatrate,
+    rentProviders: rent,
+    providersLink: it?.link || null,
+    trailerKey,
+  };
 }
 
 export async function getRecommendations(savedItems) {
