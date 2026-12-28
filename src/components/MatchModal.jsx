@@ -9,10 +9,11 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import Poster from './Poster.jsx';
-import { discoverByMood } from '../lib/tmdb.js';
+import { discoverByMood, getRecommendations } from '../lib/tmdb.js';
 import { USER_A, USER_B } from '../data/seed.js';
 
 const DISCOVER_THEMES = [
+  { id: 'forYou', label: '✨ Per Voi' },
   { id: 'trending', label: '🔥 Tendenze' },
   { id: 'leggero', label: '☀️ Leggero' },
   { id: 'romantico', label: '❤️ Romantico' },
@@ -37,7 +38,7 @@ export default function MatchModal({
   onEnsureWatchlist,
 }) {
   const [mode, setMode] = useState('tonight'); // 'tonight' | 'discover' | 'matches'
-  const [theme, setTheme] = useState('trending');
+  const [theme, setTheme] = useState('forYou');
   const [discoverDeck, setDiscoverDeck] = useState([]);
   const [discoverPage, setDiscoverPage] = useState(1);
   const [discoverLoading, setDiscoverLoading] = useState(false);
@@ -63,7 +64,16 @@ export default function MatchModal({
     let cancelled = false;
     setDiscoverLoading(true);
     setDiscoverPage(1);
-    discoverByMood(theme, { page: 1 })
+
+    const load =
+      theme === 'forYou'
+        ? getRecommendations(
+            items.filter((i) => i.watched_claudio || i.watched_eusebia || i.watchlist),
+            { shuffle: false, limit: 20 }
+          )
+        : discoverByMood(theme, { page: 1 });
+
+    load
       .then((res) => {
         if (!cancelled) setDiscoverDeck(res.items || []);
       })
@@ -102,9 +112,9 @@ export default function MatchModal({
     });
   }, [discoverDeck, existingItemKeys, swipeLookup, activeUser]);
 
-  // Carica pagina 2 automaticamente se il mazzo discover scende sotto 3 titoli
+  // Carica pagina 2 automaticamente se il mazzo discover scende sotto 3 titoli (solo temi standard TMDB)
   useEffect(() => {
-    if (!open || mode !== 'discover' || discoverLoading) return;
+    if (!open || mode !== 'discover' || theme === 'forYou' || discoverLoading) return;
     if (discoverQueue.length <= 2 && discoverDeck.length > 0 && discoverPage < 4) {
       const nextPage = discoverPage + 1;
       setDiscoverPage(nextPage);
