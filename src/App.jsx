@@ -39,6 +39,7 @@ import PickerModal from './components/PickerModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import ProfileGate from './components/ProfileGate.jsx';
 import OnboardingModal from './components/OnboardingModal.jsx';
+import AmbientSymbols from './components/AmbientSymbols.jsx';
 
 const PROFILE_KEY = 'cinematch_active_profile';
 const AUTH_KEY = 'cinematch_auth_ok';
@@ -202,20 +203,32 @@ export default function App() {
   );
 
   const toggleClaudio = (item) => {
-    const cur = getSaved(item.media_type, item.tmdb_id)?.watched_claudio;
+    const saved = getSaved(item.media_type, item.tmdb_id);
+    const next = !saved?.watched_claudio;
+    const becomesBoth = next && Boolean(saved?.watched_eusebia);
     upsert(
       item,
-      { watched_claudio: !cur },
-      !cur ? `${USER_A}: segnato come visto 👁️` : `${USER_A}: segnato come non visto`
+      { watched_claudio: next },
+      becomesBoth
+        ? 'Visto da entrambi! 🎈 🎬'
+        : next
+        ? `${USER_A}: segnato come visto 👁️`
+        : `${USER_A}: segnato come non visto`
     );
   };
 
   const toggleEusebia = (item) => {
-    const cur = getSaved(item.media_type, item.tmdb_id)?.watched_eusebia;
+    const saved = getSaved(item.media_type, item.tmdb_id);
+    const next = !saved?.watched_eusebia;
+    const becomesBoth = next && Boolean(saved?.watched_claudio);
     upsert(
       item,
-      { watched_eusebia: !cur },
-      !cur ? `${USER_B}: segnato come visto 👁️` : `${USER_B}: segnato come non visto`
+      { watched_eusebia: next },
+      becomesBoth
+        ? 'Visto da entrambi! 🎈 🎬'
+        : next
+        ? `${USER_B}: segnato come visto 👁️`
+        : `${USER_B}: segnato come non visto`
     );
   };
 
@@ -532,6 +545,7 @@ export default function App() {
       {/* Ambient cinema glow */}
       <div className="pointer-events-none fixed -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-amber-400/20 blur-[120px]" />
       <div className="pointer-events-none fixed -bottom-44 -left-36 h-[460px] w-[460px] rounded-full bg-sky-600/20 blur-[120px]" />
+      <AmbientSymbols />
 
       {/* Header */}
       <header className="sticky top-0 z-40 h-16 border-b border-white/[0.08] bg-[#0b0c10]/80 backdrop-blur-xl">
@@ -658,6 +672,11 @@ export default function App() {
           <div className="animate-fade-in-up space-y-10">
             <section className="relative grid gap-6 overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#171a26] via-[#12141e] to-[#0f1119] p-6 shadow-[0_18px_48px_rgba(0,0,0,0.45)] md:grid-cols-[1.5fr_1fr] md:items-center md:p-9">
               <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl" />
+              <div aria-hidden="true" className="pointer-events-none absolute right-5 top-3 hidden select-none items-center gap-2 text-lg opacity-20 md:flex">
+                <span>☀️</span>
+                <span>🎈</span>
+                <span>📽️</span>
+              </div>
               <div className="relative z-10">
                 <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400">
                   Serata cinema
@@ -791,10 +810,10 @@ export default function App() {
               </div>
               {stats.watchlist.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-10 text-center">
-                  <div className="text-3xl">🍿</div>
+                  <div className="text-3xl">🌱</div>
                   <p className="mt-2 font-display text-lg font-semibold">Nessun titolo in programma</p>
                   <p className="mt-1 text-sm text-zinc-400">
-                    Esplora il catalogo e aggiungi qualche film o serie TV con la stellina ☆.
+                    Aggiungete il primo film o serie TV per far crescere la vostra lista.
                   </p>
                 </div>
               ) : (
@@ -1307,6 +1326,10 @@ export default function App() {
           </div>
         )}
       </main>
+
+      <footer className="relative z-10 mx-auto max-w-6xl px-4 pb-6 pt-2 text-center text-[11px] tracking-wide text-zinc-500">
+        CineMatch · 🎬 🍿 📽️ ▶️ · 🎈 🪴 🌱 ☀️ · {USER_A} &amp; {USER_B}
+      </footer>
 
       {/* Mobile Bottom Nav */}
       <nav className="fixed inset-x-0 bottom-0 z-40 grid h-[68px] grid-cols-4 border-t border-white/[0.08] bg-[#0b0c10]/90 backdrop-blur-xl md:hidden">

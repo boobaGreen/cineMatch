@@ -125,8 +125,8 @@ export default function PickerModal({ open, watchlist, onClose, onOpenDetail }) 
           {winner && (
             <>
               <div>
-                🎉 Stasera si guarda:{' '}
-                <strong className="text-amber-300">{winner.title}</strong>
+                🍿 Stasera si guarda:{' '}
+                <strong className="text-amber-300">{winner.title}</strong> ▶️
               </div>
               {badge && (
                 <span className={`mt-1.5 inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`}>

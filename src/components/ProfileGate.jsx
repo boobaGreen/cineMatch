@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Film, Lock, ArrowRight } from 'lucide-react';
 import { USER_A, USER_B } from '../data/seed.js';
+import AmbientSymbols from './AmbientSymbols.jsx';
 
 const APP_PASSCODE = 'cinema';
 
@@ -42,6 +43,7 @@ export default function ProfileGate({ onLogin, requirePassword = true, initialPr
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0b0c10] px-4 py-10">
       <div className="pointer-events-none fixed -right-32 -top-40 h-[420px] w-[420px] rounded-full bg-amber-400/20 blur-[120px]" />
       <div className="pointer-events-none fixed -bottom-44 -left-36 h-[460px] w-[460px] rounded-full bg-sky-600/20 blur-[120px]" />
+      <AmbientSymbols />
 
       <div className="animate-fade-in-up relative z-10 w-full max-w-md rounded-3xl border border-white/10 bg-[#141722]/90 p-7 shadow-[0_28px_80px_rgba(0,0,0,0.7)] backdrop-blur-xl sm:p-8">
         <div className="flex flex-col items-center text-center">
