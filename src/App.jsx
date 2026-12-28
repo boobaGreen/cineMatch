@@ -630,14 +630,72 @@ export default function App() {
     showToast('Swipe "Scopri nuovi" azzerati!');
   };
 
-  // Backup & pulizia
+  // Backup & pulizia (formato v2 compatibile sia con CineMatch privato sia con futura app pubblica multi-stanza)
   const handleExport = () => {
-    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const userMovies = [];
+    const roomItems = [];
+
+    items.forEach((it) => {
+      if (it.watched_claudio || it.rating_claudio > 0 || it.note || it.diary_comment) {
+        userMovies.push({
+          legacy_user_id: 'claudio',
+          tmdb_id: it.tmdb_id,
+          media_type: it.media_type,
+          watched: Boolean(it.watched_claudio),
+          rating: it.rating_claudio > 0 ? it.rating_claudio : null,
+          personal_note: it.note || '',
+          personal_comment: it.diary_comment || '',
+        });
+      }
+      if (it.watched_eusebia || it.rating_eusebia > 0) {
+        userMovies.push({
+          legacy_user_id: 'eusebia',
+          tmdb_id: it.tmdb_id,
+          media_type: it.media_type,
+          watched: Boolean(it.watched_eusebia),
+          rating: it.rating_eusebia > 0 ? it.rating_eusebia : null,
+          personal_note: '',
+          personal_comment: '',
+        });
+      }
+      roomItems.push({
+        tmdb_id: it.tmdb_id,
+        media_type: it.media_type,
+        title: it.title,
+        year: it.year || '',
+        poster_path: it.poster_path || null,
+        watchlist: Boolean(it.watchlist),
+        shared_note: it.note || '',
+        shared_comment: it.diary_comment || '',
+        watched_at: it.watched_at || null,
+      });
+    });
+
+    const bundle = {
+      schema_version: 2,
+      exported_at: new Date().toISOString(),
+      app: 'cinematch-private',
+      default_notes_owner: 'claudio',
+      room: {
+        name: `${USER_A} & ${USER_B}`,
+        members: [
+          { legacy_id: 'claudio', display_name: USER_A },
+          { legacy_id: 'eusebia', display_name: USER_B },
+        ],
+      },
+      user_movies: userMovies,
+      room_items: roomItems,
+      swipes,
+      items_legacy: items,
+    };
+
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `cinematch-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `cinematch-export-v2-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
+    showToast('Backup v2 esportato!');
   };
 
   const handleImport = (file) => {
@@ -645,10 +703,23 @@ export default function App() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!Array.isArray(parsed)) throw new Error('Formato non valido.');
-        const normalized = parsed.map(normalizeItem);
+        const rawItems = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed?.items_legacy)
+          ? parsed.items_legacy
+          : null;
+        if (!rawItems) throw new Error('Formato backup non riconosciuto.');
+
+        const normalized = rawItems.map(normalizeItem);
         saveLocalItems(normalized);
         setItems(normalized);
+
+        if (!Array.isArray(parsed) && Array.isArray(parsed?.swipes)) {
+          const normSwipes = parsed.swipes.map(normalizeSwipe);
+          saveLocalSwipes(normSwipes);
+          setSwipes(normSwipes);
+        }
+
         showToast('Backup importato!');
       } catch (err) {
         showToast('Errore importazione: ' + err.message);
