@@ -769,6 +769,44 @@ export default function App() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
+
+        // 1) Import personale (merge solo del profilo contenuto nel file, senza toccare l'altro!)
+        if (parsed?.export_type === 'personal' && Array.isArray(parsed?.user_movies)) {
+          const isEusebia = parsed?.user?.legacy_id === 'eusebia';
+          const who = isEusebia ? USER_B : USER_A;
+          const map = new Map();
+          items.forEach((it) => map.set(itemKey(it.media_type, it.tmdb_id), { ...it }));
+
+          parsed.user_movies.forEach((um) => {
+            if (!um?.tmdb_id || !um?.media_type) return;
+            const key = itemKey(um.media_type, um.tmdb_id);
+            const cur = map.get(key) || normalizeItem(um);
+            const patch = isEusebia
+              ? {
+                  watched_eusebia: Boolean(um.watched),
+                  rating_eusebia: Number(um.rating) || 0,
+                  note_eusebia: typeof um.personal_note === 'string' ? um.personal_note : cur.note_eusebia,
+                  diary_comment_eusebia:
+                    typeof um.personal_comment === 'string' ? um.personal_comment : cur.diary_comment_eusebia,
+                }
+              : {
+                  watched_claudio: Boolean(um.watched),
+                  rating_claudio: Number(um.rating) || 0,
+                  note: typeof um.personal_note === 'string' ? um.personal_note : cur.note,
+                  diary_comment:
+                    typeof um.personal_comment === 'string' ? um.personal_comment : cur.diary_comment,
+                };
+            map.set(key, normalizeItem({ ...cur, ...patch, updated_at: Date.now() }));
+          });
+
+          const merged = Array.from(map.values()).sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
+          saveLocalItems(merged);
+          setItems(merged);
+          showToast(`Dati personali di ${who} importati (${parsed.user_movies.length} titoli)!`);
+          return;
+        }
+
+        // 2) Import backup stanza v2 o vecchio formato array
         const rawItems = Array.isArray(parsed)
           ? parsed
           : Array.isArray(parsed?.items_legacy)
@@ -786,7 +824,7 @@ export default function App() {
           setSwipes(normSwipes);
         }
 
-        showToast('Backup importato!');
+        showToast('Backup stanza importato!');
       } catch (err) {
         showToast('Errore importazione: ' + err.message);
       }
