@@ -24,9 +24,10 @@ function detectPlatform() {
   return { isIOS, isAndroid, isStandalone };
 }
 
-export default function OnboardingModal({ open, installPrompt, onInstall, onClose }) {
+export default function OnboardingModal({ open, activeUser = 'claudio', installPrompt, onInstall, onClose }) {
   const [step, setStep] = useState(0);
   const platform = useMemo(detectPlatform, [open]);
+  const otherInitial = activeUser === 'eusebia' ? 'C.' : 'E.';
 
   if (!open) return null;
 
@@ -40,7 +41,7 @@ export default function OnboardingModal({ open, installPrompt, onInstall, onClos
         <div className="grid gap-2 text-left text-xs text-zinc-300">
           <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
             <span className="rounded-lg border border-sky-400/40 bg-sky-500/15 px-2 py-1 font-bold text-sky-300">
-              Io / E.
+              Io / {otherInitial}
             </span>
             <span>Segna chi l’ha già visto. Se entrambi, diventa verde <strong>Visto da entrambi</strong>.</span>
           </div>

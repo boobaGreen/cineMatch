@@ -195,6 +195,30 @@ export default function App() {
         updated_at: Date.now(),
       });
 
+      const isEmptyRecord =
+        !merged.watched_claudio &&
+        !merged.watched_eusebia &&
+        !merged.watchlist &&
+        !merged.note &&
+        !merged.diary_comment &&
+        !merged.rating_claudio &&
+        !merged.rating_eusebia;
+
+      if (isEmptyRecord) {
+        setItems((prev) => {
+          const updated = prev.filter((x) => itemKey(x.media_type, x.tmdb_id) !== key);
+          saveLocalItems(updated);
+          return updated;
+        });
+        if (toastMsg) showToast(toastMsg);
+        try {
+          await deleteItemsCloud([key]);
+        } catch (err) {
+          console.error(err);
+        }
+        return null;
+      }
+
       setItems((prev) => {
         const next = prev.filter((x) => itemKey(x.media_type, x.tmdb_id) !== key);
         const updated = [merged, ...next].sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
@@ -1601,6 +1625,7 @@ export default function App() {
 
       <OnboardingModal
         open={onboardingOpen}
+        activeUser={activeUser}
         installPrompt={installPrompt}
         onInstall={handleInstallPwa}
         onClose={handleCloseOnboarding}
