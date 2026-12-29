@@ -120,7 +120,7 @@ export default function DiaryTab({
             return (
               <article
                 key={`${item.media_type}_${item.tmdb_id}`}
-                className="grid grid-cols-[90px_1fr] gap-3.5 rounded-2xl border border-white/[0.08] bg-[#141722] p-3"
+                className="grid grid-cols-[90px_minmax(0,1fr)] gap-3.5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141722] p-3"
               >
                 <button
                   type="button"
@@ -130,11 +130,11 @@ export default function DiaryTab({
                   <Poster item={item} compact />
                 </button>
                 <div className="flex min-w-0 flex-col gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <button
                       type="button"
                       onClick={() => onOpenDetail(item)}
-                      className="truncate font-display text-base font-bold text-white hover:text-amber-300"
+                      className="line-clamp-2 block w-full max-w-full cursor-pointer break-words text-left font-display text-base font-bold leading-snug text-white hover:text-amber-300"
                     >
                       {item.title}
                     </button>

@@ -117,7 +117,7 @@ export default function WatchlistTab({
             return (
               <article
                 key={`${item.media_type}_${item.tmdb_id}`}
-                className="grid grid-cols-[90px_1fr] gap-3.5 rounded-2xl border border-white/[0.08] bg-[#141722] p-3 transition hover:border-white/20"
+                className="grid grid-cols-[90px_minmax(0,1fr)] gap-3.5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141722] p-3 transition hover:border-white/20"
               >
                 <button
                   type="button"
@@ -127,12 +127,12 @@ export default function WatchlistTab({
                   <Poster item={item} compact />
                 </button>
                 <div className="flex min-w-0 flex-col gap-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={() => onOpenDetail(item)}
-                        className="truncate font-display text-base font-bold text-white hover:text-amber-300"
+                        className="line-clamp-2 block w-full max-w-full cursor-pointer break-words text-left font-display text-base font-bold leading-snug text-white hover:text-amber-300"
                       >
                         {item.title}
                       </button>
@@ -149,7 +149,7 @@ export default function WatchlistTab({
                       type="button"
                       onClick={() => onToggleWatchlist(item)}
                       title="Rimuovi da In programma"
-                      className="cursor-pointer rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+                      className="shrink-0 cursor-pointer rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
