@@ -968,7 +968,7 @@ export default function App() {
                 CineDuo
               </span>
               <span className="block text-[11px] text-zinc-400">
-                {USER_A} &amp; {USER_B}
+                Bia&amp;Clod
               </span>
             </span>
           </button>
