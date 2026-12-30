@@ -3,6 +3,7 @@ import { Plus, Search, X } from 'lucide-react';
 import { USER_A, USER_B } from '../data/seed.js';
 import Poster from '../components/Poster.jsx';
 import StarRating from '../components/StarRating.jsx';
+import AutoTextarea from '../components/AutoTextarea.jsx';
 import { getWatchBadge } from '../components/MediaCard.jsx';
 
 export default function DiaryTab({
@@ -178,96 +179,98 @@ export default function DiaryTab({
             return (
               <article
                 key={`${item.media_type}_${item.tmdb_id}`}
-                className="grid grid-cols-[90px_minmax(0,1fr)] gap-3.5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141722] p-3"
+                className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141722] p-3"
               >
-                <button
-                  type="button"
-                  onClick={() => onOpenDetail(item)}
-                  className="aspect-[2/3] w-[90px] cursor-pointer overflow-hidden rounded-xl bg-[#0e1017]"
-                >
-                  <Poster item={item} compact />
-                </button>
-                <div className="flex min-w-0 flex-col gap-2">
-                  <div className="min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => onOpenDetail(item)}
-                      className="line-clamp-2 block w-full max-w-full cursor-pointer break-words text-left font-display text-base font-bold leading-snug text-white hover:text-amber-300"
-                    >
-                      {item.title}
-                    </button>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
-                      <span>{item.media_type === 'tv' ? 'Serie TV' : 'Film'}</span>
-                      <span>• {item.year || '—'}</span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
+                <div className="grid grid-cols-[90px_minmax(0,1fr)] gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenDetail(item)}
+                    className="aspect-[2/3] w-[90px] cursor-pointer overflow-hidden rounded-xl bg-[#0e1017]"
+                  >
+                    <Poster item={item} compact />
+                  </button>
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => onOpenDetail(item)}
+                        className="line-clamp-2 block w-full max-w-full cursor-pointer break-words text-left font-display text-base font-bold leading-snug text-white hover:text-amber-300"
                       >
-                        {badge.text}
-                      </span>
+                        {item.title}
+                      </button>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
+                        <span>{item.media_type === 'tv' ? 'Serie TV' : 'Film'}</span>
+                        <span>• {item.year || '—'}</span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
+                        >
+                          {badge.text}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-auto grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
+                      {activeUser === 'eusebia' ? (
+                        <>
+                          <StarRating
+                            label={`Voto ${USER_B} (tu)`}
+                            value={item.rating_eusebia}
+                            onChange={(val) => onSetRating(item, 'eusebia', val)}
+                          />
+                          <StarRating
+                            label={`Voto ${USER_A}`}
+                            value={item.rating_claudio}
+                            onChange={(val) => onSetRating(item, 'claudio', val)}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <StarRating
+                            label={`Voto ${USER_A} (tu)`}
+                            value={item.rating_claudio}
+                            onChange={(val) => onSetRating(item, 'claudio', val)}
+                          />
+                          <StarRating
+                            label={`Voto ${USER_B}`}
+                            value={item.rating_eusebia}
+                            onChange={(val) => onSetRating(item, 'eusebia', val)}
+                          />
+                        </>
+                      )}
                     </div>
                   </div>
+                </div>
 
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
-                    {activeUser === 'eusebia' ? (
-                      <>
-                        <StarRating
-                          label={`Voto ${USER_B} (tu)`}
-                          value={item.rating_eusebia}
-                          onChange={(val) => onSetRating(item, 'eusebia', val)}
-                        />
-                        <StarRating
-                          label={`Voto ${USER_A}`}
-                          value={item.rating_claudio}
-                          onChange={(val) => onSetRating(item, 'claudio', val)}
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <StarRating
-                          label={`Voto ${USER_A} (tu)`}
-                          value={item.rating_claudio}
-                          onChange={(val) => onSetRating(item, 'claudio', val)}
-                        />
-                        <StarRating
-                          label={`Voto ${USER_B}`}
-                          value={item.rating_eusebia}
-                          onChange={(val) => onSetRating(item, 'eusebia', val)}
-                        />
-                      </>
-                    )}
-                  </div>
-
-                  <div className="grid gap-1.5">
-                    {(activeUser === 'eusebia'
-                      ? [
-                          { id: 'eusebia', name: USER_B, field: 'diary_comment_eusebia', val: item.diary_comment_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
-                          { id: 'claudio', name: USER_A, field: 'diary_comment', val: item.diary_comment || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
-                        ]
-                      : [
-                          { id: 'claudio', name: USER_A, field: 'diary_comment', val: item.diary_comment || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
-                          { id: 'eusebia', name: USER_B, field: 'diary_comment_eusebia', val: item.diary_comment_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
-                        ]
-                    ).map((cItem) => (
-                      <div key={cItem.id} className="space-y-0.5">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-400">
-                          <span className={`h-1.5 w-1.5 rounded-full ${cItem.dot}`} />
-                          Commento {cItem.name}
-                        </span>
-                        <textarea
-                          rows={1}
-                          defaultValue={cItem.val}
-                          onBlur={(e) => {
-                            const val = e.target.value.trim();
-                            if (val !== cItem.val) {
-                              onUpdateField(item, { [cItem.field]: val }, `Commento di ${cItem.name} salvato`);
-                            }
-                          }}
-                          placeholder={`Dopo la visione (${cItem.name})…`}
-                          className={`w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none ${cItem.border}`}
-                        />
-                      </div>
-                    ))}
-                  </div>
+                {/* Commenti a tutta larghezza e auto-espandibili */}
+                <div className="grid gap-1.5 border-t border-white/[0.06] pt-2.5 sm:grid-cols-2">
+                  {(activeUser === 'eusebia'
+                    ? [
+                        { id: 'eusebia', name: USER_B, field: 'diary_comment_eusebia', val: item.diary_comment_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
+                        { id: 'claudio', name: USER_A, field: 'diary_comment', val: item.diary_comment || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
+                      ]
+                    : [
+                        { id: 'claudio', name: USER_A, field: 'diary_comment', val: item.diary_comment || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
+                        { id: 'eusebia', name: USER_B, field: 'diary_comment_eusebia', val: item.diary_comment_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
+                      ]
+                  ).map((cItem) => (
+                    <div key={cItem.id} className="space-y-0.5">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-400">
+                        <span className={`h-1.5 w-1.5 rounded-full ${cItem.dot}`} />
+                        Commento {cItem.name}
+                      </span>
+                      <AutoTextarea
+                        defaultValue={cItem.val}
+                        onBlur={(e) => {
+                          const val = e.target.value.trim();
+                          if (val !== cItem.val) {
+                            onUpdateField(item, { [cItem.field]: val }, `Commento di ${cItem.name} salvato`);
+                          }
+                        }}
+                        placeholder={`Dopo la visione (${cItem.name})…`}
+                        className={`w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 text-xs text-zinc-100 outline-none ${cItem.border}`}
+                      />
+                    </div>
+                  ))}
                 </div>
               </article>
             );

@@ -2,6 +2,7 @@ import React from 'react';
 import { Dices, Plus, X, Eye, Heart } from 'lucide-react';
 import { USER_A, USER_B } from '../data/seed.js';
 import Poster from '../components/Poster.jsx';
+import AutoTextarea from '../components/AutoTextarea.jsx';
 import { getWatchBadge } from '../components/MediaCard.jsx';
 
 export default function WatchlistTab({
@@ -117,106 +118,108 @@ export default function WatchlistTab({
             return (
               <article
                 key={`${item.media_type}_${item.tmdb_id}`}
-                className="grid grid-cols-[90px_minmax(0,1fr)] gap-3.5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141722] p-3 transition hover:border-white/20"
+                className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141722] p-3 transition hover:border-white/20"
               >
-                <button
-                  type="button"
-                  onClick={() => onOpenDetail(item)}
-                  className="aspect-[2/3] w-[90px] cursor-pointer overflow-hidden rounded-xl bg-[#0e1017]"
-                >
-                  <Poster item={item} compact />
-                </button>
-                <div className="flex min-w-0 flex-col gap-2">
-                  <div className="flex min-w-0 items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
+                <div className="grid grid-cols-[90px_minmax(0,1fr)] gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenDetail(item)}
+                    className="aspect-[2/3] w-[90px] cursor-pointer overflow-hidden rounded-xl bg-[#0e1017]"
+                  >
+                    <Poster item={item} compact />
+                  </button>
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => onOpenDetail(item)}
+                          className="line-clamp-2 block w-full max-w-full cursor-pointer break-words text-left font-display text-base font-bold leading-snug text-white hover:text-amber-300"
+                        >
+                          {item.title}
+                        </button>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
+                          <span>{item.year || '—'}</span>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
+                          >
+                            {badge.text}
+                          </span>
+                        </div>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => onOpenDetail(item)}
-                        className="line-clamp-2 block w-full max-w-full cursor-pointer break-words text-left font-display text-base font-bold leading-snug text-white hover:text-amber-300"
+                        onClick={() => onToggleWatchlist(item)}
+                        title="Rimuovi da In programma"
+                        className="shrink-0 cursor-pointer rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
                       >
-                        {item.title}
+                        <X className="h-3.5 w-3.5" />
                       </button>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
-                        <span>{item.year || '—'}</span>
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
-                        >
-                          {badge.text}
-                        </span>
-                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onToggleWatchlist(item)}
-                      title="Rimuovi da In programma"
-                      className="shrink-0 cursor-pointer rounded-lg border border-white/10 p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
 
-                  <div className="grid gap-1.5">
-                    {(activeUser === 'eusebia'
-                      ? [
-                          { id: 'eusebia', name: USER_B, field: 'note_eusebia', val: item.note_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
-                          { id: 'claudio', name: USER_A, field: 'note', val: item.note || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
-                        ]
-                      : [
-                          { id: 'claudio', name: USER_A, field: 'note', val: item.note || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
-                          { id: 'eusebia', name: USER_B, field: 'note_eusebia', val: item.note_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
-                        ]
-                    ).map((n) => (
-                      <div key={n.id} className="space-y-0.5">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-400">
-                          <span className={`h-1.5 w-1.5 rounded-full ${n.dot}`} />
-                          Nota {n.name}
-                        </span>
-                        <textarea
-                          rows={1}
-                          defaultValue={n.val}
-                          onBlur={(e) => {
-                            const val = e.target.value.trim();
-                            if (val !== n.val) {
-                              onUpdateField(item, { [n.field]: val }, `Nota di ${n.name} salvata`);
-                            }
-                          }}
-                          placeholder={`Prima di vederlo (${n.name})…`}
-                          className={`w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-100 outline-none ${n.border}`}
-                        />
-                      </div>
-                    ))}
+                    <div className="mt-auto grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => onToggleClaudio(item)}
+                        className={`flex cursor-pointer items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold transition ${
+                          both
+                            ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                            : item.watched_claudio
+                            ? 'border-sky-400/40 bg-sky-500/15 text-sky-300'
+                            : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        {item.watched_claudio && <Eye className="h-3 w-3" />}
+                        {item.watched_claudio ? 'Visto' : 'Non visto'} · {USER_A}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleEusebia(item)}
+                        className={`flex cursor-pointer items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold transition ${
+                          both
+                            ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                            : item.watched_eusebia
+                            ? 'border-orange-400/40 bg-orange-500/15 text-orange-300'
+                            : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        {item.watched_eusebia && <Eye className="h-3 w-3" />}
+                        {item.watched_eusebia ? 'Visto' : 'Non visto'} · {USER_B}
+                      </button>
+                    </div>
                   </div>
+                </div>
 
-                  <div className="mt-auto grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onToggleClaudio(item)}
-                      className={`flex cursor-pointer items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold transition ${
-                        both
-                          ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
-                          : item.watched_claudio
-                          ? 'border-sky-400/40 bg-sky-500/15 text-sky-300'
-                          : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {item.watched_claudio && <Eye className="h-3 w-3" />}
-                      {item.watched_claudio ? 'Visto' : 'Non visto'} · {USER_A}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onToggleEusebia(item)}
-                      className={`flex cursor-pointer items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-semibold transition ${
-                        both
-                          ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
-                          : item.watched_eusebia
-                          ? 'border-orange-400/40 bg-orange-500/15 text-orange-300'
-                          : 'border-white/10 bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {item.watched_eusebia && <Eye className="h-3 w-3" />}
-                      {item.watched_eusebia ? 'Visto' : 'Non visto'} · {USER_B}
-                    </button>
-                  </div>
+                {/* Note a tutta larghezza e auto-espandibili: leggibilissime su mobile e desktop */}
+                <div className="grid gap-1.5 border-t border-white/[0.06] pt-2.5 sm:grid-cols-2">
+                  {(activeUser === 'eusebia'
+                    ? [
+                        { id: 'eusebia', name: USER_B, field: 'note_eusebia', val: item.note_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
+                        { id: 'claudio', name: USER_A, field: 'note', val: item.note || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
+                      ]
+                    : [
+                        { id: 'claudio', name: USER_A, field: 'note', val: item.note || '', border: 'focus:border-sky-400/60', dot: 'bg-sky-400' },
+                        { id: 'eusebia', name: USER_B, field: 'note_eusebia', val: item.note_eusebia || '', border: 'focus:border-orange-400/60', dot: 'bg-orange-400' },
+                      ]
+                  ).map((n) => (
+                    <div key={n.id} className="space-y-0.5">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-400">
+                        <span className={`h-1.5 w-1.5 rounded-full ${n.dot}`} />
+                        Nota {n.name}
+                      </span>
+                      <AutoTextarea
+                        defaultValue={n.val}
+                        onBlur={(e) => {
+                          const val = e.target.value.trim();
+                          if (val !== n.val) {
+                            onUpdateField(item, { [n.field]: val }, `Nota di ${n.name} salvata`);
+                          }
+                        }}
+                        placeholder={`Prima di vederlo (${n.name})…`}
+                        className={`w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 text-xs text-zinc-100 outline-none ${n.border}`}
+                      />
+                    </div>
+                  ))}
                 </div>
               </article>
             );
