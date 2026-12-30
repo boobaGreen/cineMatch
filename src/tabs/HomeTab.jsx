@@ -15,6 +15,7 @@ export default function HomeTab({
   onGoExplore,
   onGoWatchlist,
   onGoDiary,
+  onGoRecs,
   onRefreshRecs,
   onOpenDetail,
   onToggleClaudio,
@@ -219,6 +220,13 @@ export default function HomeTab({
               className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.06] hover:text-white"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Aggiorna
+            </button>
+            <button
+              type="button"
+              onClick={onGoRecs}
+              className="cursor-pointer whitespace-nowrap px-1.5 text-xs font-semibold text-amber-400 hover:underline"
+            >
+              Vedi tutti →
             </button>
           </div>
         </div>

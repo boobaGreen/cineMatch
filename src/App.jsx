@@ -41,6 +41,7 @@ import OnboardingModal from './components/OnboardingModal.jsx';
 import AmbientSymbols from './components/AmbientSymbols.jsx';
 import MatchModal from './components/MatchModal.jsx';
 import HomeTab from './tabs/HomeTab.jsx';
+import RecsTab from './tabs/RecsTab.jsx';
 import ExploreTab from './tabs/ExploreTab.jsx';
 import WatchlistTab from './tabs/WatchlistTab.jsx';
 import DiaryTab from './tabs/DiaryTab.jsx';
@@ -1083,7 +1084,23 @@ export default function App() {
               setDiaryFilter(filter);
               setActiveTab('diary');
             }}
+            onGoRecs={() => setActiveTab('recs')}
             onRefreshRecs={() => refreshRecs(true)}
+            onOpenDetail={setDetailItem}
+            onToggleClaudio={toggleClaudio}
+            onToggleEusebia={toggleEusebia}
+            onToggleWatchlist={toggleWatchlist}
+          />
+        )}
+
+        {activeTab === 'recs' && (
+          <RecsTab
+            activeUser={activeUser}
+            recs={recs}
+            getSaved={getSaved}
+            onBack={() => setActiveTab('home')}
+            onRefreshRecs={() => refreshRecs(true)}
+            onOpenMatch={() => setMatchOpen(true)}
             onOpenDetail={setDetailItem}
             onToggleClaudio={toggleClaudio}
             onToggleEusebia={toggleEusebia}
