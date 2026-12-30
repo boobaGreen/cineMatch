@@ -6,6 +6,7 @@ import AutoTextarea from '../components/AutoTextarea.jsx';
 import { getWatchBadge } from '../components/MediaCard.jsx';
 
 export default function WatchlistTab({
+  embedded = false,
   activeUser,
   wlType,
   setWlType,
@@ -24,14 +25,16 @@ export default function WatchlistTab({
   onUpdateField,
 }) {
   return (
-    <div className="animate-fade-in-up space-y-5">
+    <div id="watchlist-section" className={embedded ? 'scroll-mt-20 space-y-4' : 'animate-fade-in-up space-y-5'}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
-            Programma
-          </h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            La vostra watchlist condivisa, con note libere per ricordarvi perché l&apos;avete salvato.
+          {embedded ? (
+            <h2 className="font-display text-xl font-bold text-white">In programma</h2>
+          ) : (
+            <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">Programma</h1>
+          )}
+          <p className="mt-0.5 text-xs text-zinc-400 sm:text-sm">
+            La vostra watchlist condivisa, con note auto-espandibili e Match in cima.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -42,20 +45,24 @@ export default function WatchlistTab({
           >
             <Plus className="h-4 w-4" /> Aggiungi titolo
           </button>
-          <button
-            type="button"
-            onClick={onOpenMatch}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-400/20"
-          >
-            <Heart className="h-3.5 w-3.5 fill-amber-300/30" /> Match! 🎈
-          </button>
-          <button
-            type="button"
-            onClick={onOpenPicker}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20"
-          >
-            <Dices className="h-4 w-4" /> Pesca a sorte!
-          </button>
+          {!embedded && (
+            <>
+              <button
+                type="button"
+                onClick={onOpenMatch}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-400/20"
+              >
+                <Heart className="h-3.5 w-3.5 fill-amber-300/30" /> Match! 🎈
+              </button>
+              <button
+                type="button"
+                onClick={onOpenPicker}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20"
+              >
+                <Dices className="h-4 w-4" /> Pesca a sorte!
+              </button>
+            </>
+          )}
         </div>
       </div>
 

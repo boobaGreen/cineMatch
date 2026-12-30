@@ -921,9 +921,8 @@ export default function App() {
   };
 
   const navItems = [
-    { id: 'home', label: 'Per Voi', short: 'Per Voi', icon: Sparkles },
+    { id: 'home', label: 'Stasera', short: 'Stasera', icon: Sparkles, count: stats.watchlistCount },
     { id: 'explore', label: 'Esplora', short: 'Esplora', icon: Search },
-    { id: 'watchlist', label: 'Programma', short: 'Programma', icon: Bookmark, count: stats.watchlistCount },
     { id: 'diary', label: 'Diario', short: 'Diario', icon: BookOpen, count: stats.watchedCount },
   ];
 
@@ -975,7 +974,8 @@ export default function App() {
 
           <nav className="hidden items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] p-1 md:flex">
             {navItems.map((nav) => {
-              const active = activeTab === nav.id;
+              const active =
+                activeTab === nav.id || (nav.id === 'home' && activeTab === 'recs');
               return (
                 <button
                   key={nav.id}
@@ -1075,11 +1075,19 @@ export default function App() {
             stats={stats}
             matchKeys={matchKeys}
             recs={recs}
+            wlType={wlType}
+            setWlType={setWlType}
+            wlSort={wlSort}
+            setWlSort={setWlSort}
+            watchlistItems={watchlistItems}
             getSaved={getSaved}
             onOpenMatch={() => setMatchOpen(true)}
             onOpenPicker={() => setPickerOpen(true)}
-            onGoExplore={() => setActiveTab('explore')}
-            onGoWatchlist={() => setActiveTab('watchlist')}
+            onGoExplore={openQuickSearch}
+            onGoWatchlist={() => {
+              const el = document.getElementById('watchlist-section');
+              el?.scrollIntoView({ behavior: 'smooth' });
+            }}
             onGoDiary={(filter) => {
               setDiaryFilter(filter);
               setActiveTab('diary');
@@ -1090,6 +1098,7 @@ export default function App() {
             onToggleClaudio={toggleClaudio}
             onToggleEusebia={toggleEusebia}
             onToggleWatchlist={toggleWatchlist}
+            onUpdateField={upsert}
           />
         )}
 
@@ -1186,11 +1195,11 @@ export default function App() {
         CineDuo · {USER_A} &amp; {USER_B}
       </footer>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-[68px] grid-cols-4 border-t border-white/[0.08] bg-[#0b0c10]/90 backdrop-blur-xl md:hidden">
+      {/* Mobile Bottom Nav (3 tab pulitissime: Stasera · Esplora · Diario) */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid h-[68px] grid-cols-3 border-t border-white/[0.08] bg-[#0b0c10]/90 backdrop-blur-xl md:hidden">
         {navItems.map((nav) => {
           const Icon = nav.icon;
-          const active = activeTab === nav.id;
+          const active = activeTab === nav.id || (nav.id === 'home' && activeTab === 'recs');
           return (
             <button
               key={nav.id}
@@ -1202,8 +1211,8 @@ export default function App() {
             >
               <Icon className="h-5 w-5" />
               <span>{nav.short}</span>
-              {nav.id === 'watchlist' && stats.watchlistCount > 0 && (
-                <span className="absolute right-[calc(50%-20px)] top-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-zinc-950">
+              {nav.id === 'home' && stats.watchlistCount > 0 && (
+                <span className="absolute right-[calc(50%-22px)] top-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-zinc-950">
                   {stats.watchlistCount}
                 </span>
               )}

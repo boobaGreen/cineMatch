@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
-import { Dices, RefreshCw, ChevronLeft, ChevronRight, Heart } from 'lucide-react';
+import { Dices, RefreshCw, ChevronLeft, ChevronRight, Heart, Sparkles } from 'lucide-react';
 import MediaCard from '../components/MediaCard.jsx';
+import WatchlistTab from './WatchlistTab.jsx';
 
 export default function HomeTab({
   activeName,
@@ -9,6 +10,11 @@ export default function HomeTab({
   stats,
   matchKeys,
   recs,
+  wlType,
+  setWlType,
+  wlSort,
+  setWlSort,
+  watchlistItems,
   getSaved,
   onOpenMatch,
   onOpenPicker,
@@ -21,6 +27,7 @@ export default function HomeTab({
   onToggleClaudio,
   onToggleEusebia,
   onToggleWatchlist,
+  onUpdateField,
 }) {
   const recsRailRef = useRef(null);
 
@@ -83,10 +90,11 @@ export default function HomeTab({
             </button>
             <button
               type="button"
-              onClick={onGoExplore}
-              className="cursor-pointer rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/[0.12]"
+              onClick={onGoRecs}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/[0.12]"
             >
-              Cerca un titolo
+              <Sparkles className="h-4 w-4 text-amber-300" />
+              Consigliati
             </button>
           </div>
         </div>
@@ -134,55 +142,26 @@ export default function HomeTab({
         </div>
       </section>
 
-      {/* Pronti per stasera (Match 🎈 in cima!) */}
-      <section>
-        <div className="mb-3.5 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl font-bold text-white">Pronti per stasera</h2>
-            <p className="mt-0.5 text-xs text-zinc-400 sm:text-sm">
-              I titoli già approvati nella vostra lista In programma
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onGoWatchlist}
-            className="cursor-pointer text-xs font-semibold text-amber-400 hover:underline"
-          >
-            Vedi tutti →
-          </button>
-        </div>
-        {orderedTonight.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-10 text-center">
-            <div className="text-3xl">🌱</div>
-            <p className="mt-2 font-display text-lg font-semibold">Nessun titolo in programma</p>
-            <p className="mt-1 text-sm text-zinc-400">
-              Aggiungete il primo film o serie TV per far crescere la vostra lista.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {orderedTonight.slice(0, 10).map((item) => {
-              const key = `${item.media_type}_${item.tmdb_id}`;
-              const isMatch = Boolean(
-                matchKeys?.has(key) || (item.note || '').includes('Match di coppia')
-              );
-              return (
-                <MediaCard
-                  key={key}
-                  item={item}
-                  saved={item}
-                  activeUser={activeUser}
-                  isMatch={isMatch}
-                  onOpen={onOpenDetail}
-                  onToggleClaudio={onToggleClaudio}
-                  onToggleEusebia={onToggleEusebia}
-                  onToggleWatchlist={onToggleWatchlist}
-                />
-              );
-            })}
-          </div>
-        )}
-      </section>
+      {/* Lista In programma completa (zero ridondanza con la vecchia tab separata!) */}
+      <WatchlistTab
+        embedded
+        activeUser={activeUser}
+        wlType={wlType}
+        setWlType={setWlType}
+        wlSort={wlSort}
+        setWlSort={setWlSort}
+        wlMovies={stats.wlMovies}
+        wlTv={stats.wlTv}
+        watchlistItems={watchlistItems}
+        onQuickSearch={onGoExplore}
+        onOpenMatch={onOpenMatch}
+        onOpenPicker={onOpenPicker}
+        onOpenDetail={onOpenDetail}
+        onToggleWatchlist={onToggleWatchlist}
+        onToggleClaudio={onToggleClaudio}
+        onToggleEusebia={onToggleEusebia}
+        onUpdateField={onUpdateField}
+      />
 
       {/* Consigliati */}
       <section>
