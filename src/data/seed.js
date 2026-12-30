@@ -17,6 +17,9 @@ export const MOODS = [
   { id: 'animazione', label: '✨ Animazione' },
   { id: 'documentario', label: '📽️ Documentari' },
   { id: 'horror', label: '👻 Horror' },
+  { id: 'azione', label: '💥 Azione' },
+  { id: 'crime', label: '🔪 Crime' },
+  { id: 'fantasy', label: '🧙 Fantasy' },
   { id: 'storico', label: '🏛️ Storico' },
   { id: 'serie', label: '📺 Serie TV' },
 ];

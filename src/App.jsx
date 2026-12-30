@@ -533,6 +533,8 @@ export default function App() {
         list = [...list].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
       } else if (exploreSortBy === 'primary_release_date.desc') {
         list = [...list].sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+      } else if (exploreSortBy === 'title.asc') {
+        list = [...list].sort((a, b) => (a.title || '').localeCompare(b.title || '', 'it'));
       }
     }
 

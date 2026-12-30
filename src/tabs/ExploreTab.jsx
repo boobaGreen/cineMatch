@@ -83,15 +83,16 @@ export default function ExploreTab({
             value={exploreQuery}
             onChange={(e) => setExploreQuery(e.target.value)}
             placeholder="Cerca film, serie TV, regista o attore..."
-            className="w-full rounded-2xl border border-white/15 bg-[#141722] py-3 pl-10 pr-10 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50 focus:ring-2 focus:ring-amber-400/15"
+            className="w-full rounded-2xl border border-white/10 bg-[#141722] py-2.5 pl-10 pr-10 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-amber-400/50"
           />
           {exploreQuery && (
             <button
               type="button"
               onClick={() => setExploreQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-white/10 p-1 text-zinc-300 hover:bg-white/20"
+              aria-label="Pulisci ricerca"
+              className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
             >
-              <X className="h-3 w-3" />
+              <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
@@ -180,78 +181,80 @@ export default function ExploreTab({
           <button
             type="button"
             onClick={() => setShowFilters((s) => !s)}
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-              showFilters || activeAdvancedFiltersCount > 0
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition md:hidden ${
+              showFilters || exploreDecade !== 'all'
                 ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
                 : 'border-white/10 bg-[#141722] text-zinc-300 hover:border-white/20'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>Filtri</span>
-            {activeAdvancedFiltersCount > 0 && (
-              <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-zinc-950">
-                {activeAdvancedFiltersCount}
-              </span>
+            <span>Decennio</span>
+            {exploreDecade !== 'all' && (
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
             )}
           </button>
         </div>
       </div>
 
-      {showFilters && (
-        <div className="animate-fade-in-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#141722] p-3.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-              Decennio
-            </span>
-            {[
-              { id: 'all', label: 'Tutti' },
-              { id: '2020s', label: 'Anni ’20' },
-              { id: '2010s', label: '2010s' },
-              { id: '2000s', label: '2000s' },
-              { id: '1990s', label: 'Anni ’90' },
-              { id: 'classici', label: 'Classici' },
-            ].map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => setExploreDecade(d.id)}
-                className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                  exploreDecade === d.id
-                    ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
-                    : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:text-zinc-100'
-                }`}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <select
-              value={exploreSortBy}
-              onChange={(e) => setExploreSortBy(e.target.value)}
-              aria-label="Ordina risultati"
-              className="cursor-pointer rounded-xl border border-white/10 bg-[#0e1017] px-3 py-1.5 text-xs font-semibold text-zinc-200 outline-none focus:border-amber-400/50"
+      {/* Decennio (sempre visibile su desktop, apribile su mobile) + Ordina (sempre visibile ovunque!) */}
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-white/[0.08] bg-[#141722]/75 p-3 md:flex-row md:items-center md:justify-between">
+        <div
+          className={`${
+            showFilters ? 'flex' : 'hidden'
+          } flex-wrap items-center gap-1.5 md:flex`}
+        >
+          <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+            Decennio
+          </span>
+          {[
+            { id: 'all', label: 'Tutti' },
+            { id: '2020s', label: 'Anni ’20' },
+            { id: '2010s', label: '2010s' },
+            { id: '2000s', label: '2000s' },
+            { id: '1990s', label: 'Anni ’90' },
+            { id: 'classici', label: 'Classici' },
+          ].map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => setExploreDecade(d.id)}
+              className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                exploreDecade === d.id
+                  ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
+                  : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:text-zinc-100'
+              }`}
             >
-              <option value="popularity.desc">Ordina: Popolarità</option>
-              <option value="vote_average.desc">Ordina: Voto più alto</option>
-              <option value="primary_release_date.desc">Ordina: Più recenti</option>
-            </select>
-            {activeAdvancedFiltersCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setExploreDecade('all');
-                  setExploreSortBy('popularity.desc');
-                }}
-                className="cursor-pointer text-[11px] font-semibold text-amber-400 hover:underline"
-              >
-                Azzera
-              </button>
-            )}
-          </div>
+              {d.label}
+            </button>
+          ))}
         </div>
-      )}
+
+        <div className="flex items-center justify-between gap-2 md:justify-end">
+          <select
+            value={exploreSortBy}
+            onChange={(e) => setExploreSortBy(e.target.value)}
+            aria-label="Ordina risultati"
+            className="w-full cursor-pointer rounded-xl border border-white/10 bg-[#0e1017] px-3 py-1.5 text-xs font-semibold text-zinc-200 outline-none focus:border-amber-400/50 md:w-auto"
+          >
+            <option value="popularity.desc">Ordina: Popolarità</option>
+            <option value="vote_average.desc">Ordina: Voto più alto</option>
+            <option value="primary_release_date.desc">Ordina: Più recenti</option>
+            <option value="title.asc">Ordina: A–Z (Nome)</option>
+          </select>
+          {activeAdvancedFiltersCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setExploreDecade('all');
+                setExploreSortBy('popularity.desc');
+              }}
+              className="shrink-0 cursor-pointer text-[11px] font-semibold text-amber-400 hover:underline"
+            >
+              Azzera
+            </button>
+          )}
+        </div>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
         <span>

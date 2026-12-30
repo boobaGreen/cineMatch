@@ -283,6 +283,9 @@ export async function discoverByMood(mood, opts = {}) {
     animazione: { path: '/discover/movie', params: { with_genres: '16', 'vote_count.gte': 200 } },
     documentario: { path: '/discover/movie', params: { with_genres: '99', 'vote_count.gte': 60 } },
     horror: { path: '/discover/movie', params: { with_genres: '27', 'vote_count.gte': 200 } },
+    azione: { path: '/discover/movie', params: { with_genres: '28|12', 'vote_count.gte': 300 } },
+    crime: { path: '/discover/movie', params: { with_genres: '80', 'vote_count.gte': 250 } },
+    fantasy: { path: '/discover/movie', params: { with_genres: '14', 'vote_count.gte': 250 } },
     storico: { path: '/discover/movie', params: { with_genres: '36', 'vote_count.gte': 120 } },
     serie: { path: '/discover/tv', params: { 'vote_count.gte': 120 } },
   };
