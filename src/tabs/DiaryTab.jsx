@@ -1,5 +1,5 @@
-import React from 'react';
-import { Plus } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Plus, Search, X } from 'lucide-react';
 import { USER_A, USER_B } from '../data/seed.js';
 import Poster from '../components/Poster.jsx';
 import StarRating from '../components/StarRating.jsx';
@@ -19,6 +19,27 @@ export default function DiaryTab({
   onSetRating,
   onUpdateField,
 }) {
+  const [diaryQuery, setDiaryQuery] = useState('');
+
+  const visibleItems = useMemo(() => {
+    const q = diaryQuery.trim().toLowerCase();
+    if (!q) return diaryItems;
+    return diaryItems.filter((item) => {
+      const hay = [
+        item.title,
+        item.year,
+        item.note,
+        item.note_eusebia,
+        item.diary_comment,
+        item.diary_comment_eusebia,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [diaryItems, diaryQuery]);
+
   return (
     <div className="animate-fade-in-up space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -68,6 +89,28 @@ export default function DiaryTab({
         </div>
       )}
 
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+        <input
+          type="search"
+          value={diaryQuery}
+          onChange={(e) => setDiaryQuery(e.target.value)}
+          placeholder="Cerca nel diario per titolo, anno o commento..."
+          aria-label="Cerca nel diario"
+          className="w-full rounded-2xl border border-white/10 bg-[#141722] py-2.5 pl-10 pr-10 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-amber-400/50"
+        />
+        {diaryQuery && (
+          <button
+            type="button"
+            onClick={() => setDiaryQuery('')}
+            aria-label="Pulisci ricerca"
+            className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           {[
@@ -104,17 +147,32 @@ export default function DiaryTab({
         </select>
       </div>
 
-      {diaryItems.length === 0 ? (
+      {visibleItems.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-12 text-center">
           <div className="text-3xl">📖</div>
-          <p className="mt-2 font-display text-lg font-semibold">Nessun titolo in questa vista</p>
-          <p className="mt-1 text-sm text-zinc-400">
-            Segna un film o una serie come visto per iniziare il vostro diario.
+          <p className="mt-2 font-display text-lg font-semibold">
+            {diaryQuery.trim()
+              ? `Nessun risultato per «${diaryQuery.trim()}»`
+              : 'Nessun titolo in questa vista'}
           </p>
+          <p className="mt-1 text-sm text-zinc-400">
+            {diaryQuery.trim()
+              ? 'Prova a cercare un’altra parola oppure cercalo in Esplora.'
+              : 'Segna un film o una serie come visto per iniziare il vostro diario.'}
+          </p>
+          {diaryQuery.trim() && (
+            <button
+              type="button"
+              onClick={onQuickSearch}
+              className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/25"
+            >
+              <Search className="h-3.5 w-3.5" /> Cerca in Esplora
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid gap-3.5 md:grid-cols-2">
-          {diaryItems.map((item) => {
+          {visibleItems.map((item) => {
             const badge = getWatchBadge(item);
             const isBoth = item.watched_claudio && item.watched_eusebia;
             return (
