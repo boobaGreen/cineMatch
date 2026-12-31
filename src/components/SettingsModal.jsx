@@ -351,6 +351,10 @@ export default function SettingsModal({
         </div>
           </>
         )}
+
+        <div className="mt-5 border-t border-white/[0.06] pt-3 text-center text-[11px] text-zinc-500">
+          CineDuo · Bia&amp;Clod · v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'}
+        </div>
       </div>
     </div>
   );

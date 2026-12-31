@@ -99,6 +99,12 @@ npm run build
 
 ---
 
+## Versionamento & Changelog
+- La versione mostrata nell'interfaccia (header sotto `Bia&Clod`, footer e Impostazioni) è letta automaticamente da `package.json` tramite `__APP_VERSION__` in `vite.config.js`.
+- Cronologia delle modifiche: [CHANGELOG.md](CHANGELOG.md).
+
+---
+
 ## Note sulle quote gratuite
 - **TMDB:** nessun limite giornaliero fisso (~40–50 req/sec); `api/tmdb.js` fa cache per 5–10 min.
 - **Supabase Free:** 500 MB DB, Realtime incluso *(mette in pausa il progetto solo dopo 7 giorni consecutivi di inattività, riattivabile in 1 clic)*.

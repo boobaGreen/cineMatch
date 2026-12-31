@@ -967,7 +967,7 @@ export default function App() {
                 CineDuo
               </span>
               <span className="block text-[11px] text-zinc-400">
-                Bia&amp;Clod
+                Bia&amp;Clod <span className="text-zinc-600">· v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'}</span>
               </span>
             </span>
           </button>
@@ -1192,7 +1192,7 @@ export default function App() {
       </main>
 
       <footer className="relative z-10 mx-auto max-w-6xl px-4 pb-6 pt-2 text-center text-[11px] tracking-wide text-zinc-500">
-        CineDuo · {USER_A} &amp; {USER_B}
+        CineDuo · {USER_A} &amp; {USER_B} · v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'}
       </footer>
 
       {/* Mobile Bottom Nav (3 tab pulitissime: Stasera · Esplora · Diario) */}
