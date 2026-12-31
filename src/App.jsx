@@ -966,8 +966,13 @@ export default function App() {
               <span className="block font-display text-[17px] font-bold tracking-tight text-white">
                 CineDuo
               </span>
-              <span className="block text-[11px] text-zinc-400">
-                Bia&amp;Clod <span className="text-zinc-600">· v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'}</span>
+              <span className="flex items-center gap-1.5 text-[11px] leading-none">
+                <span className="font-medium text-zinc-200">
+                  Bia<span className="mx-[0.5px] font-serif italic text-amber-400">&amp;</span>Clod
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/[0.04] px-1.5 py-[1px] font-mono text-[9px] text-zinc-400">
+                  v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'}
+                </span>
               </span>
             </span>
           </button>

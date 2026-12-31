@@ -352,8 +352,16 @@ export default function SettingsModal({
           </>
         )}
 
-        <div className="mt-5 border-t border-white/[0.06] pt-3 text-center text-[11px] text-zinc-500">
-          CineDuo · Bia&amp;Clod · v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'}
+        <div className="mt-5 flex items-center justify-center gap-1.5 border-t border-white/[0.06] pt-3 text-[11px] text-zinc-400">
+          <span>
+            CineDuo ·{' '}
+            <span className="font-medium text-zinc-200">
+              Bia<span className="mx-[0.5px] font-serif italic text-amber-400">&amp;</span>Clod
+            </span>
+          </span>
+          <span className="rounded-full border border-white/15 bg-white/[0.04] px-1.5 py-[1px] font-mono text-[9px] text-zinc-400">
+            v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'}
+          </span>
         </div>
       </div>
     </div>
